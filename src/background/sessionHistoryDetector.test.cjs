@@ -1,0 +1,190 @@
+const assert = require("node:assert/strict");
+const test = require("node:test");
+
+const detector = import("./sessionHistoryDetector.js");
+const urls = (first, count, project = "a") =>
+  Array.from({ length: count }, (_, n) => `https://${project}.example.test/${first + n}`);
+
+function session(id, date, windows, extra = {}) {
+  return {
+    id,
+    name: id,
+    date,
+    tag: [],
+    windows: Object.fromEntries(
+      windows.map((tabs, w) => [
+        `${id}-window-${w}`,
+        Object.fromEntries(
+          tabs.map((url, index) => [`${id}-tab-${index}`, { url, title: url, index }])
+        )
+      ])
+    ),
+    ...extra
+  };
+}
+
+async function search(reference, candidates, getOriginalUrl) {
+  const { createHistorySearch } = await detector;
+  const search = createHistorySearch(reference, getOriginalUrl);
+  for (const candidate of candidates) {
+    if (search.stopped) break;
+    search.consider(candidate);
+  }
+  return search.finish();
+}
+
+test("400 retained distinct URLs link a 500 → 1400 expansion", async () => {
+  const older = session("old", 1, [urls(0, 500)], { tabsNumber: 1 });
+  const newer = session("new", 2, [urls(100, 1400)]);
+  const { entries } = await search(newer, [older]);
+  assert.deepEqual(
+    entries.map(({ session }) => session.id),
+    ["old"]
+  );
+  assert.equal(entries[0].evidence.sharedDistinct, 400);
+  assert.equal(entries[0].session.tabsNumber, 500);
+  assert.deepEqual(
+    entries[0].session.windows[0].tabs.filter(tab => tab.missing).map(tab => tab.url),
+    urls(0, 100)
+  );
+});
+
+test("window previews prefer saved names and useful tab labels over browser pages", async () => {
+  const reference = session(
+    "new",
+    2,
+    [
+      urls(0, 1),
+      urls(1, 2),
+      ["about:blank", "replaced:https://example.test/"],
+      ["about:blank"]
+    ],
+    { windowsInfo: { "new-window-0": { title: "Work" }, "new-window-1": { title: " " } } }
+  );
+  const [named, untitled, withBlankTab] = Object.values(reference.windows);
+  Object.values(named)[0].active = true;
+  Object.assign(Object.values(untitled)[1], { active: true, title: "Active tab" });
+  const [blank, withoutTitle] = Object.values(withBlankTab);
+  blank.active = true;
+  withoutTitle.title = "";
+
+  const result = await search(reference, [], url => url.replace(/^replaced:/, ""));
+  assert.deepEqual(
+    result.reference.windows.map(window => window.labels),
+    [
+      ["Work", "https://a.example.test/0"],
+      ["Active tab", "https://a.example.test/1"],
+      ["https://example.test/"],
+      ["about:blank"]
+    ]
+  );
+});
+
+test("follows intermediate versions through growth, shrinkage and interleaved histories", async () => {
+  const a0 = session("A0", 1, [urls(0, 100)]);
+  const b0 = session("B0", 2, [urls(0, 150, "b")]);
+  const a1 = session("A1", 3, [urls(20, 280)]);
+  const b1 = session("B1", 4, [urls(0, 160, "b")]);
+  const a2 = session("A2", 5, [[...urls(100, 150), ...urls(300, 20)]]);
+  const a3 = session("A3", 6, [[...urls(100, 30), ...urls(0, 160, "c")]]);
+  const { entries, pairsCompared, ambiguity } = await search(a2, [b1, a1, b0, a0]);
+  assert.deepEqual(
+    entries.map(({ session, evidence }) => [session.id, evidence.sharedDistinct]),
+    [
+      ["A1", 150],
+      ["A0", 80]
+    ]
+  );
+  assert.equal(pairsCompared, 4);
+  assert.equal(ambiguity, null);
+  assert.deepEqual((await search(a2, [a0])).entries, []);
+  assert.deepEqual((await search(a3, [a2])).entries, []);
+});
+
+test("does not promote a whole window included in a broader unrelated capture", async () => {
+  const old = session("single", 2, [urls(0, 100)]);
+  const current = session("global", 3, [urls(0, 250, "other"), urls(0, 100).reverse()]);
+  const nextCandidate = session("older", 1, [urls(0, 30)]);
+  const { entries, ambiguity, pairsCompared } = await search(current, [old, nextCandidate]);
+  assert.deepEqual(entries, []);
+  assert.equal(ambiguity.session.id, "single");
+  assert.equal(ambiguity.reason, "inclusion");
+  assert.equal(ambiguity.evidence.exactWindows, 1);
+  assert.equal(pairsCompared, 1);
+
+  const otherGlobal = session("other global", 2, [urls(0, 100), urls(0, 250, "unrelated")]);
+  const result = await search(current, [otherGlobal]);
+  assert.deepEqual(result.entries, []);
+  assert.equal(result.ambiguity.reason, "inclusion");
+});
+
+test("does not skip a marginal recent overlap to pick an older exact match", async () => {
+  const current = session("current", 3, [urls(0, 40)]);
+  const marginal = session("marginal", 2, [[...urls(0, 12), ...urls(0, 8, "other")]]);
+  const exact = session("exact", 1, [urls(0, 40)]);
+  const { entries, ambiguity } = await search(current, [marginal, exact]);
+  assert.deepEqual(entries, []);
+  assert.equal(ambiguity.reason, "weakOverlap");
+  assert.equal(ambiguity.session.id, "marginal");
+});
+
+test("window splits, new browser IDs, old dates and placeholder URLs do not hide continuity", async () => {
+  const old = session("old", 1, [urls(0, 40)]);
+  const date = 190 * 24 * 60 * 60 * 1000;
+  const current = session("current", date, [
+    urls(0, 20).reverse(),
+    urls(20, 20).map(url => `replaced:${url}`)
+  ]);
+  const temp = session("temp", date - 1, [urls(0, 40)], { tag: ["temp"] });
+  const sameDate = session("sameDate", date, [urls(0, 40)]);
+  const { entries, pairsCompared } = await search(current, [sameDate, temp, old], url =>
+    url.replace(/^replaced:/, "")
+  );
+  assert.deepEqual(
+    entries.map(({ session }) => session.id),
+    ["old"]
+  );
+  assert.equal(entries[0].evidence.exactWindows, 0);
+  assert.equal(entries[0].evidence.sharedInOlderWindow, 40);
+  assert.equal(entries[0].evidence.sharedInNewerWindow, 20);
+  assert.equal(pairsCompared, 1);
+});
+
+test("matches an intact window only once and marks the extra copies in the other window", async () => {
+  const core = urls(0, 20);
+  const carry = urls(20, 5);
+  const extra = urls(25, 15);
+  const old = session("old", 1, [core, core, carry]);
+  const current = session("new", 2, [core.slice().reverse(), [...carry, ...extra]]);
+  const { entries } = await search(current, [old]);
+  assert.equal(entries[0].evidence.exactWindows, 1);
+  assert.equal(entries[0].evidence.sharedDistinct, 25);
+  assert.equal(entries[0].evidence.sharedOccurrences, 25);
+  assert.deepEqual(
+    entries[0].session.windows.map(({ tabs }) => tabs.filter(tab => tab.missing).length),
+    [0, 20, 0]
+  );
+});
+
+test("repeated URLs and built-in tabs do not manufacture a strong link", async () => {
+  const repeated = Array(450).fill("https://common.example.test/");
+  const tabs = [...repeated, "about:blank", "chrome://newtab/", "about:newtab"];
+  const old = session("old", 1, [tabs]);
+  const current = session("new", 2, [tabs]);
+  const { entries, ambiguity } = await search(current, [old]);
+  assert.deepEqual(entries, []);
+  assert.equal(ambiguity, null);
+});
+
+test("checks actual URL counts when windows have matching fingerprints", async () => {
+  const shared = urls(0, 5);
+  const collision = session("collision", 2, [[...shared, "https://a.example.test/Aa"]]);
+  const exact = session("exact", 1, [[...shared, "https://a.example.test/BB"]]);
+  const current = session("new", 3, [[...shared, "https://a.example.test/BB"]]);
+  const { entries } = await search(current, [collision, exact]);
+  assert.deepEqual(
+    entries.map(({ session }) => session.id),
+    ["exact"]
+  );
+  assert.equal(entries[0].evidence.exactWindows, 1);
+});
