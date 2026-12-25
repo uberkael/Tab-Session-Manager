@@ -190,7 +190,7 @@ export default class SessionsArea extends Component {
       for (const id of historyReview.selected) if (!positions.has(id)) hidden++;
     }
 
-    const order = sortedSessions.findIndex(sortedSession => sortedSession.id === selectedSessionId);
+    const order = positions.get(selectedSessionId) ?? -1;
     const maxOrder = sortedSessions.length - 1;
     this.nextSession = sortedSessions[order < maxOrder ? order + 1 : maxOrder];
     this.prevSession = sortedSessions[order > 0 ? order - 1 : 0];

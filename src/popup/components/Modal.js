@@ -24,26 +24,14 @@ export default class Modal extends Component {
       this.props.closeModal();
       return;
     }
-    const isNextFocus = e.key === "Tab" && !e.shiftKey;
-    const isPrevFocus = e.key === "Tab" && e.shiftKey;
-    if (!isNextFocus && !isPrevFocus) return;
-
-    const focusElements = Array.from(this.modalElement.current.querySelectorAll(focusable));
-    const firstElement = focusElements[0];
-    const lastElement = focusElements[focusElements.length - 1];
-
-    if (
-      isNextFocus &&
-      (!focusElements.includes(document.activeElement) || document.activeElement === lastElement)
-    ) {
+    if (e.key !== "Tab") return;
+    const elements = Array.from(this.modalElement.current.querySelectorAll(focusable));
+    const first = elements[0];
+    const last = elements[elements.length - 1];
+    const boundary = e.shiftKey ? first : last;
+    if (document.activeElement === boundary || !elements.includes(document.activeElement)) {
       e.preventDefault();
-      firstElement.focus();
-    } else if (
-      isPrevFocus &&
-      (!focusElements.includes(document.activeElement) || document.activeElement === firstElement)
-    ) {
-      e.preventDefault();
-      lastElement.focus();
+      (e.shiftKey ? last : first).focus();
     }
   };
 
