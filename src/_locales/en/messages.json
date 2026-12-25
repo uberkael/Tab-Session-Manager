@@ -263,8 +263,26 @@
   "sessionHistorySelectLabel": {
     "message": "Select for deletion"
   },
-  "sessionHistoryReviewDeletionLabel": {
-    "message": "Review deletion"
+  "sessionHistorySelectedCountLabel": {
+    "message": "Selected: $1"
+  },
+  "sessionHistoryHiddenCountLabel": {
+    "message": "Selected: $1 · Hidden by filters: $2"
+  },
+  "sessionHistoryOnlyMatchesLabel": {
+    "message": "Only results"
+  },
+  "sessionHistoryClearSelectionLabel": {
+    "message": "Deselect all"
+  },
+  "sessionHistorySelectAllLabel": {
+    "message": "Select all"
+  },
+  "sessionHistoryExitLabel": {
+    "message": "Exit review"
+  },
+  "sessionHistoryDeleteSelectedLabel": {
+    "message": "Delete Selected…"
   },
   "sessionHistoryConfirmLabel": {
     "message": "Confirm deletion"

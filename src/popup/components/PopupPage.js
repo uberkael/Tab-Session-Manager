@@ -27,13 +27,14 @@ import Notification from "./Notification";
 import SaveArea from "./SaveArea";
 import Menu from "./Menu";
 import Modal from "./Modal";
-import SessionHistoryModalContent from "./SessionHistoryModalContent";
+import SessionHistoryModalContent, { SessionHistoryInspection } from "./SessionHistoryModalContent";
 import Error from "./Error";
 import DonationMessage from "./DonationMessage";
 import "../styles/PopupPage.scss";
 import { makeSearchInfo } from "../../common/makeSearchInfo";
 
 const logDir = "popup/components/PopupPage";
+const revisionToken = ({ id, revision }) => ({ id, revision });
 
 export default class PopupPage extends Component {
   constructor(props) {
@@ -512,20 +513,20 @@ export default class PopupPage extends Component {
     this.lastFocusedElement.focus();
   };
 
-  openModal = (title, contentComponent, historyRoles) => {
+  openModal = (title, contentComponent) => {
     log.info(logDir, "openModal", title);
     this.lastFocusedElement = document.activeElement;
     this.setState({
       modal: {
         isOpen: true,
         title: title,
-        content: contentComponent,
-        historyRoles
+        content: contentComponent
       }
     });
   };
 
   closeModal = () => {
+    if (this.historyDeletionPending) return;
     this.setState({
       modal: {
         isOpen: false,
@@ -533,42 +534,147 @@ export default class PopupPage extends Component {
         content: null
       }
     });
-    const focusTarget = this.lastFocusedElement.isConnected
+    const focusTarget = this.lastFocusedElement?.isConnected && !this.lastFocusedElement.disabled
       ? this.lastFocusedElement
       : this.sessionsAreaElement.current;
     focusTarget.focus();
   };
 
-  updateHistoryRoles = history => {
-    const historyRoles = new Map();
-    if (history?.reference) {
-      historyRoles.set(history.reference.id, "reference");
-      for (const { session } of history.entries) historyRoles.set(session.id, "earlier");
-      if (history.ambiguity) historyRoles.set(history.ambiguity.session.id, "uncertain");
-    }
-    this.setState(({ modal }) => ({ modal: { ...modal, historyRoles } }));
-  };
-
   openSessionHistory = sessionId => {
     this.closeMenu();
-    this.openModal(
-      browser.i18n.getMessage("findSessionHistoryLabel"),
+    this.searchSessionHistory(sessionId);
+  };
+
+  searchSessionHistory = async (sessionId, stale = false) => {
+    const request = {};
+    this.historyRequest = request;
+    this.setState(({ historyReview }) => ({
+      historyReview: {
+        sessionId,
+        stale,
+        status: "loading",
+        focusedId: sessionId,
+        only: historyReview?.only ?? false,
+        selected: new Set(),
+        cards: new Map([[sessionId, { role: "reference" }]])
+      }
+    }));
+    let history;
+    try {
+      history = await browser.runtime.sendMessage({ message: "findSessionHistory", id: sessionId });
+    } catch (error) {
+      log.warn(logDir, "findSessionHistory", error);
+    }
+    if (this.historyRequest !== request) return;
+    if (!history?.reference) {
+      this.updateHistoryReview({ status: history ? "unavailable" : "failed" });
+      return;
+    }
+    const { reference, entries, ambiguity } = history;
+    const cards = new Map([[reference.id, { role: "reference", session: reference }]]);
+    const selected = new Set();
+    let newer = reference;
+    for (const entry of entries) {
+      cards.set(entry.session.id, { ...entry, role: "earlier", newer });
+      selected.add(entry.session.id);
+      newer = entry.session;
+    }
+    if (ambiguity) cards.set(ambiguity.session.id, { ...ambiguity, role: "uncertain", newer });
+    this.updateHistoryReview({ status: "ready", cards, selected, linkedCount: entries.length });
+  };
+
+  updateHistoryReview = updates => {
+    this.setState(({ historyReview }) => ({ historyReview: { ...historyReview, ...updates } }));
+  };
+
+  retrySessionHistory = () => {
+    const { sessionId, stale } = this.state.historyReview;
+    this.searchSessionHistory(sessionId, stale);
+  };
+
+  exitSessionHistory = () => {
+    this.historyRequest = null;
+    this.setState({ historyReview: null }, () => this.sessionsAreaElement.current.focus());
+  };
+
+  inspectHistorySession = focusedId => this.updateHistoryReview({ focusedId });
+
+  toggleHistoryFilter = () => this.updateHistoryReview({ only: !this.state.historyReview.only });
+
+  toggleAllHistorySelection = () => {
+    const { cards, linkedCount, selected } = this.state.historyReview;
+    const next = new Set();
+    if (selected.size !== linkedCount) {
+      for (const [id, card] of cards) if (card.role === "earlier") next.add(id);
+    }
+    this.updateHistoryReview({ selected: next });
+  };
+
+  toggleHistorySelection = id => {
+    const selected = new Set(this.state.historyReview.selected);
+    if (selected.has(id)) selected.delete(id);
+    else selected.add(id);
+    this.updateHistoryReview({ selected });
+  };
+
+  confirmHistoryDeletion = () => {
+    const { cards, selected, sessionId } = this.state.historyReview;
+    if (!selected.size) return;
+    const sessions = Array.from(selected, id => cards.get(id).session);
+    const reference = cards.get(sessionId).session;
+    const content = result => (
       <SessionHistoryModalContent
-        key={sessionId}
-        sessionId={sessionId}
-        onHistoryChange={this.updateHistoryRoles}
-        closeModal={this.closeModal}
-      />,
-      new Map([[sessionId, "reference"]])
+        sessions={sessions}
+        close={this.closeModal}
+        confirm={remove}
+        result={result}
+      />
     );
+    const show = result => {
+      this.setState(({ modal }) => ({ modal: { ...modal, content: content(result) } }));
+    };
+    const remove = async () => {
+      if (this.historyDeletionPending) return;
+      this.historyDeletionPending = true;
+      show({ status: "pending" });
+      let result;
+      try {
+        result = await browser.runtime.sendMessage({
+          message: "deleteSessionHistory",
+          reference: revisionToken(reference),
+          selected: sessions.map(revisionToken)
+        });
+      } catch (error) {
+        log.warn(logDir, "deleteSessionHistory", error);
+      } finally {
+        this.historyDeletionPending = false;
+      }
+      switch (result?.status) {
+        case "stale":
+          this.closeModal();
+          this.searchSessionHistory(sessionId, true);
+          break;
+        case "deleted":
+          this.setState({ historyReview: null });
+          show(result);
+          break;
+        case "failed":
+          show(result);
+          break;
+        default:
+          this.closeModal();
+          this.updateHistoryReview({ status: "unknown", selected: new Set() });
+      }
+    };
+    this.openModal(browser.i18n.getMessage("sessionHistoryConfirmLabel"), content());
   };
 
   render() {
-    const { historyRoles } = this.state.modal;
+    const { historyReview } = this.state;
     return (
       <div
         id="popupPage"
-        className={`${this.state.isInTab ? "isInTab" : ""} ${historyRoles ? "isReviewingHistory" : ""}`}
+        className={`${this.state.isInTab ? "isInTab" : ""} ${historyReview ? "isReviewingHistory" : ""}`}
         style={{ "--sidebar-width": `${this.state.sidebarWidth}px` }}
         onClick={this.state.menu.isOpen ? this.closeMenu : null}
         onContextMenu={this.state.menu.isOpen ? this.closeMenu : null}
@@ -599,8 +705,14 @@ export default class PopupPage extends Component {
             <Error error={this.state.error} />
             <SessionsArea
               sessions={this.state.sessions || []}
-              selectedSessionId={this.state.selectedSession.id || ""}
-              historyRoles={historyRoles}
+              selectedSessionId={historyReview?.focusedId || this.state.selectedSession.id || ""}
+              historyReview={historyReview}
+              inspectHistorySession={this.inspectHistorySession}
+              toggleHistorySelection={this.toggleHistorySelection}
+              toggleHistoryFilter={this.toggleHistoryFilter}
+              toggleAllHistorySelection={this.toggleAllHistorySelection}
+              confirmHistoryDeletion={this.confirmHistoryDeletion}
+              exitSessionHistory={this.exitSessionHistory}
               filterValue={this.state.filterValue}
               sortValue={this.state.sortValue}
               searchWords={this.state.searchWords}
@@ -617,31 +729,37 @@ export default class PopupPage extends Component {
               optionsAreaRef={this.optionsAreaElement.current}
               saveAreaRef={this.saveAreaElement.current}
             />
-            <SaveArea
-              openMenu={this.openMenu}
-              saveSession={this.saveSession}
-              saveAreaRef={this.saveAreaElement}
-              sessionsAreaRef={this.sessionsAreaElement.current}
-            />
+            {!historyReview && (
+              <SaveArea
+                openMenu={this.openMenu}
+                saveSession={this.saveSession}
+                saveAreaRef={this.saveAreaElement}
+                sessionsAreaRef={this.sessionsAreaElement.current}
+              />
+            )}
           </div>
           <div className="column">
-            <SessionDetailsArea
-              session={this.state.selectedSession}
-              searchWords={
-                this.state.searchedSessionIds.includes(this.state.selectedSession.id)
-                  ? this.state.searchWords
-                  : []
-              }
-              tagList={this.state.tagList}
-              isTracking={this.state.trackingSessions.includes(this.state.selectedSession.id)}
-              removeSession={this.removeSession}
-              removeWindow={this.removeWindow}
-              removeTab={this.removeTab}
-              openMenu={this.openMenu}
-              openSessionHistory={this.openSessionHistory}
-              openModal={this.openModal}
-              closeModal={this.closeModal}
-            />
+            {historyReview ? (
+              <SessionHistoryInspection review={historyReview} retry={this.retrySessionHistory} />
+            ) : (
+              <SessionDetailsArea
+                session={this.state.selectedSession}
+                searchWords={
+                  this.state.searchedSessionIds.includes(this.state.selectedSession.id)
+                    ? this.state.searchWords
+                    : []
+                }
+                tagList={this.state.tagList}
+                isTracking={this.state.trackingSessions.includes(this.state.selectedSession.id)}
+                removeSession={this.removeSession}
+                removeWindow={this.removeWindow}
+                removeTab={this.removeTab}
+                openMenu={this.openMenu}
+                openSessionHistory={this.openSessionHistory}
+                openModal={this.openModal}
+                closeModal={this.closeModal}
+              />
+            )}
           </div>
         </div>
         <Menu menu={this.state.menu} />

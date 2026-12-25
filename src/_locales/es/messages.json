@@ -263,8 +263,26 @@
   "sessionHistorySelectLabel": {
     "message": "Seleccionar para eliminar"
   },
-  "sessionHistoryReviewDeletionLabel": {
-    "message": "Revisar eliminación"
+  "sessionHistorySelectedCountLabel": {
+    "message": "Seleccionadas: $1"
+  },
+  "sessionHistoryHiddenCountLabel": {
+    "message": "Seleccionadas: $1 · Ocultas por los filtros: $2"
+  },
+  "sessionHistoryOnlyMatchesLabel": {
+    "message": "Solo resultados"
+  },
+  "sessionHistoryClearSelectionLabel": {
+    "message": "Desmarcar todas"
+  },
+  "sessionHistorySelectAllLabel": {
+    "message": "Marcar todas"
+  },
+  "sessionHistoryExitLabel": {
+    "message": "Salir"
+  },
+  "sessionHistoryDeleteSelectedLabel": {
+    "message": "Borrar selección…"
   },
   "sessionHistoryConfirmLabel": {
     "message": "Confirmar eliminación"

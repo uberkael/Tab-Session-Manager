@@ -28,14 +28,20 @@ export default class Modal extends Component {
     const isPrevFocus = e.key === "Tab" && e.shiftKey;
     if (!isNextFocus && !isPrevFocus) return;
 
-    const focusElements = this.modalElement.current.querySelectorAll(focusable);
+    const focusElements = Array.from(this.modalElement.current.querySelectorAll(focusable));
     const firstElement = focusElements[0];
     const lastElement = focusElements[focusElements.length - 1];
 
-    if (isNextFocus && document.activeElement == lastElement) {
+    if (
+      isNextFocus &&
+      (!focusElements.includes(document.activeElement) || document.activeElement === lastElement)
+    ) {
       e.preventDefault();
       firstElement.focus();
-    } else if (isPrevFocus && document.activeElement == firstElement) {
+    } else if (
+      isPrevFocus &&
+      (!focusElements.includes(document.activeElement) || document.activeElement === firstElement)
+    ) {
       e.preventDefault();
       lastElement.focus();
     }

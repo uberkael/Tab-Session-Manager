@@ -1,4 +1,4 @@
-import React, { Component, useState } from "react";
+import React, { useState } from "react";
 import browser from "webextension-polyfill";
 import moment from "moment";
 import { getSettings } from "src/settings/settings";
@@ -11,7 +11,6 @@ const formatDate = date => moment(date).format(getSettings("dateFormat"));
 const sessionName = ({ name }) =>
   typeof name === "string" && name.trim() ? name : message("sessionHistoryUnnamedLabel");
 const sessionIdentity = session => `${sessionName(session)} · ${formatDate(session.date)}`;
-const revisionToken = ({ id, revision }) => ({ id, revision });
 
 const SavedWindow = React.memo(function SavedWindow({ window: { labels, tabs }, index }) {
   const [expanded, setExpanded] = useState(false);
@@ -126,270 +125,110 @@ function VersionList({ sessions }) {
   );
 }
 
-export default class SessionHistoryModalContent extends Component {
-  state = { step: "loading" };
-  heading = React.createRef();
-  active = false;
+export function SessionHistoryInspection({ review, retry }) {
+  const card = review.cards.get(review.focusedId);
+  const statusLabel = {
+    loading: "sessionHistoryLoadingLabel",
+    unavailable: "sessionHistoryUnavailableLabel",
+    failed: "sessionHistorySearchFailedLabel",
+    unknown: "sessionHistoryDeleteUnknownLabel"
+  }[review.status];
 
-  componentDidMount() {
-    this.active = true;
-    this.findHistory();
-  }
-
-  componentDidUpdate(_prevProps, prevState) {
-    if (prevState.step !== this.state.step) this.heading.current.focus();
-  }
-
-  componentWillUnmount() {
-    this.active = false;
-  }
-
-  findHistory = async (stale = false) => {
-    if (this.state.history) this.props.onHistoryChange(null);
-    this.setState({ step: "loading", history: null, selected: new Set(), stale });
-    let history;
-    try {
-      history = await browser.runtime.sendMessage({
-        message: "findSessionHistory",
-        id: this.props.sessionId
-      });
-    } catch {
-      if (this.active) this.setState({ step: "searchFailed" });
-      return;
-    }
-    if (!this.active) return;
-    this.props.onHistoryChange(history);
-    if (!history) this.setState({ step: "searchFailed" });
-    else this.setState({ step: history.reference ? "review" : "unavailable", history });
-  };
-
-  retrySearch = () => this.findHistory(this.state.stale);
-
-  toggleSession = id => {
-    this.setState(({ selected }) => {
-      const next = new Set(selected);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return { selected: next };
-    });
-  };
-
-  showReview = () => this.setState({ step: "review" });
-  showConfirmation = () => this.setState({ step: "confirm", stale: false });
-
-  sessionsFor = ids => {
-    const sessions = [];
-    for (const { session } of this.state.history.entries) {
-      if (ids.has(session.id)) sessions.push(session);
-    }
-    return sessions;
-  };
-
-  deleteSelected = async () => {
-    const reference = revisionToken(this.state.history.reference);
-    const selected = this.sessionsFor(this.state.selected).map(revisionToken);
-    this.setState({ step: "deleting" });
-    let result;
-    try {
-      result = await browser.runtime.sendMessage({
-        message: "deleteSessionHistory",
-        reference,
-        selected
-      });
-    } catch {
-      if (this.active) this.setState({ step: "deleteUnknown" });
-      return;
-    }
-    if (!this.active) return;
-    switch (result?.status) {
-      case "stale":
-        this.findHistory(true);
-        break;
-      case "deleted":
-        this.setState({ step: "deleted", result });
-        break;
-      case "failed":
-        this.setState({ step: "deleteFailed" });
-        break;
-      default:
-        this.setState({ step: "deleteUnknown" });
-    }
-  };
-
-  renderHeading = (label, substitutions) => (
-    <h3 ref={this.heading} tabIndex={-1}>
-      {message(label, substitutions)}
-    </h3>
-  );
-
-  renderActions = (label = "closeLabel", onClick = this.props.closeModal, primary) => (
-    <div className="historyActions">
-      <button type="button" onClick={onClick}>
-        {message(label)}
-      </button>
-      {primary}
+  return (
+    <div className="sessionHistoryContent historyInspection scrollbar">
+      <h3>{message("sessionHistoryEarlierLabel")}</h3>
+      {review.stale && (
+        <p className="historyNotice" role="status">
+          {message("sessionHistoryStaleLabel")}
+        </p>
+      )}
+      {statusLabel && <p role="status">{message(statusLabel)}</p>}
+      {(review.status === "failed" || review.status === "unknown") && (
+        <button type="button" onClick={retry}>
+          {message("sessionHistoryRetryLabel")}
+        </button>
+      )}
+      {review.status === "ready" && card?.session && (
+        <>
+          {review.linkedCount === 0 && <p>{message("sessionHistoryEmptyLabel")}</p>}
+          <section className="historySnapshot" data-history-role={card.role}>
+            <h3>
+              {message(
+                {
+                  reference: "sessionHistoryReferenceLabel",
+                  earlier: "sessionHistoryEarlierLabel",
+                  uncertain: "sessionHistoryAmbiguityLabel"
+                }[card.role]
+              )}
+            </h3>
+            {card.reason && (
+              <p>
+                {message(
+                  card.reason === "inclusion"
+                    ? "sessionHistoryInclusionLabel"
+                    : "sessionHistoryWeakOverlapLabel"
+                )}
+              </p>
+            )}
+            <SavedSession key={card.session.id} session={card.session} />
+            {card.evidence && <LinkEvidence evidence={card.evidence} newer={card.newer} />}
+          </section>
+        </>
+      )}
     </div>
   );
+}
 
-  renderStatus = (label, actions) => (
-    <>
-      {this.renderHeading(label)}
-      {actions}
-    </>
-  );
-
-  renderReview() {
-    const { history, selected } = this.state;
-    const { reference, entries, ambiguity } = history;
-    return (
-      <>
-        <section className="historySnapshot" data-history-role="reference">
-          {this.renderHeading("sessionHistoryReferenceLabel")}
-          <SavedSession session={reference} />
-        </section>
-        <section>
-          <h3>{message("sessionHistoryEarlierLabel")}</h3>
-          {entries.length === 0 ? (
-            <p>{message("sessionHistoryEmptyLabel")}</p>
-          ) : (
-            <ol className="historyChain">
-              {entries.map(({ session, evidence }, index) => (
-                <li className="historySnapshot" data-history-role="earlier" key={session.id}>
-                  <SavedSession session={session} />
-                  <LinkEvidence
-                    evidence={evidence}
-                    newer={index ? entries[index - 1].session : reference}
-                  />
-                  <label className="historySelect">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(session.id)}
-                      aria-label={`${message("sessionHistorySelectLabel")}: ${sessionIdentity(session)}`}
-                      onChange={() => this.toggleSession(session.id)}
-                    />
-                    {message("sessionHistorySelectLabel")}
-                  </label>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-        {ambiguity && (
-          <section className="historySnapshot" data-history-role="uncertain">
-            <h3>{message("sessionHistoryAmbiguityLabel")}</h3>
-            <p>
-              {message(
-                ambiguity.reason === "inclusion"
-                  ? "sessionHistoryInclusionLabel"
-                  : "sessionHistoryWeakOverlapLabel"
-              )}
-            </p>
-            <SavedSession session={ambiguity.session} />
-            <LinkEvidence
-              evidence={ambiguity.evidence}
-              newer={entries.length ? entries[entries.length - 1].session : reference}
-            />
-          </section>
-        )}
-        {this.renderActions(
-          "cancelLabel",
-          this.props.closeModal,
-          entries.length > 0 && (
-            <button type="button" disabled={!selected.size} onClick={this.showConfirmation}>
-              {message("sessionHistoryReviewDeletionLabel")}
-            </button>
-          )
-        )}
-      </>
-    );
-  }
-
-  renderConfirmation() {
-    const selected = this.sessionsFor(this.state.selected);
-    return (
-      <>
-        {this.renderHeading("sessionHistoryConfirmLabel")}
-        <p>{message("sessionHistoryDeleteCountLabel", [String(selected.length)])}</p>
-        <VersionList sessions={selected} />
-        {getSettings("signedInEmail") && <p>{message("sessionHistorySyncLabel")}</p>}
-        {this.renderActions(
-          "sessionHistoryBackLabel",
-          this.showReview,
-          <button type="button" className="historyDelete" onClick={this.deleteSelected}>
-            {message("remove")}
-          </button>
-        )}
-      </>
-    );
-  }
-
-  renderResult() {
-    const { result } = this.state;
-    const sessions = this.sessionsFor(new Set(result.deleted));
-    const syncFailed = result.syncFailed?.length
-      ? this.sessionsFor(new Set(result.syncFailed))
+export default function SessionHistoryModalContent({ sessions, confirm, close, result }) {
+  const busy = result?.status === "pending";
+  const deleted = result?.status === "deleted";
+  const failed = result?.status === "failed";
+  const affected = deleted
+    ? sessions.filter(session => result.deleted.includes(session.id))
+    : sessions;
+  const syncFailed =
+    deleted && result.syncFailed?.length
+      ? affected.filter(session => result.syncFailed.includes(session.id))
       : null;
-    return (
-      <>
-        {this.renderHeading("sessionHistoryDeletedLabel", [String(result.deleted.length)])}
-        <VersionList sessions={sessions} />
-        {syncFailed && (
-          <div className="historyNotice">
-            <p>{message("sessionHistorySyncFailedLabel", [String(syncFailed.length)])}</p>
-            <VersionList sessions={syncFailed} />
-          </div>
-        )}
-        {this.renderActions()}
-      </>
-    );
-  }
 
-  renderStep() {
-    switch (this.state.step) {
-      case "loading":
-        return this.renderStatus("sessionHistoryLoadingLabel", this.renderActions("cancelLabel"));
-      case "review":
-        return this.renderReview();
-      case "confirm":
-        return this.renderConfirmation();
-      case "deleting":
-        return this.renderHeading("sessionHistoryDeletingLabel");
-      case "deleted":
-        return this.renderResult();
-      case "unavailable":
-        return this.renderStatus("sessionHistoryUnavailableLabel", this.renderActions());
-      case "deleteFailed":
-        return this.renderStatus(
-          "sessionHistoryDeleteFailedLabel",
-          this.renderActions("sessionHistoryBackLabel", this.showReview)
-        );
-      case "deleteUnknown":
-      case "searchFailed":
-        return this.renderStatus(
-          this.state.step === "searchFailed"
-            ? "sessionHistorySearchFailedLabel"
-            : "sessionHistoryDeleteUnknownLabel",
-          this.renderActions(
-            "closeLabel",
-            this.props.closeModal,
-            <button type="button" onClick={this.retrySearch}>
-              {message("sessionHistoryRetryLabel")}
-            </button>
-          )
-        );
-    }
-  }
-
-  render() {
-    return (
-      <div className="sessionHistoryModalContent">
-        {this.state.stale && (
-          <p className="historyNotice" role="status">
-            {message("sessionHistoryStaleLabel")}
+  return (
+    <div className="sessionHistoryContent">
+      {busy ? (
+        <p role="status" tabIndex={-1} ref={node => node?.focus()}>
+          {message("sessionHistoryDeletingLabel")}
+        </p>
+      ) : (
+        <>
+          <p role="status">
+            {message(
+              deleted
+                ? "sessionHistoryDeletedLabel"
+                : failed
+                  ? "sessionHistoryDeleteFailedLabel"
+                  : "sessionHistoryDeleteCountLabel",
+              [String(affected.length)]
+            )}
           </p>
-        )}
-        {this.renderStep()}
-      </div>
-    );
-  }
+          {!failed && <VersionList sessions={affected} />}
+          {!result && getSettings("signedInEmail") && <p>{message("sessionHistorySyncLabel")}</p>}
+          {syncFailed && (
+            <div className="historyNotice">
+              <p>{message("sessionHistorySyncFailedLabel", [String(syncFailed.length)])}</p>
+              <VersionList sessions={syncFailed} />
+            </div>
+          )}
+          <div className="historyActions">
+            <button type="button" onClick={close} autoFocus={Boolean(result)}>
+              {message(deleted ? "closeLabel" : "sessionHistoryBackLabel")}
+            </button>
+            {!result && (
+              <button type="button" className="historyDelete" onClick={confirm}>
+                {message("remove")}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
 }

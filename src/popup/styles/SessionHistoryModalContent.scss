@@ -1,4 +1,4 @@
-.sessionHistoryModalContent {
+.sessionHistoryContent {
   overflow-wrap: anywhere;
 
   h3,
@@ -6,11 +6,6 @@
     margin: 0 0 6px;
   }
 
-  section + section {
-    margin-top: 12px;
-  }
-
-  .historyChain,
   .historyWindows,
   .historyTabs {
     list-style: none;
@@ -23,10 +18,6 @@
     border-left: 4px solid var(--history-accent);
     border-radius: 2px;
     padding: 8px;
-  }
-
-  .historySnapshot + .historySnapshot {
-    margin-top: 6px;
   }
 
   .historyNotice {
@@ -79,12 +70,6 @@
     padding: 0 3px;
   }
 
-  .historySelect {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
   .historyVersionList {
     padding-left: 20px;
   }
@@ -132,5 +117,41 @@
 
   .historyDelete {
     border-color: var(--confirm);
+  }
+}
+
+.historyInspection {
+  color: var(--main-text);
+  overflow: auto;
+  padding: 10px;
+}
+
+.historyToolbar {
+  color: var(--main-text);
+  border-top: 1px solid var(--line2);
+  padding-top: 6px;
+
+  .historySummary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 8px;
+    margin-bottom: 6px;
+
+    p {
+      margin: 0;
+    }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+  }
+
+  .historyActions {
+    justify-content: flex-start;
+    margin-top: 0;
   }
 }
