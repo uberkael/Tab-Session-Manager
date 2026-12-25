@@ -1,22 +1,7 @@
+import { getPlaceholderTarget } from "../common/replacedTabUrl.js";
+
 const isInformative = url =>
   !/^(?:about:|chrome(?:-extension)?:\/\/|edge:\/\/|moz-extension:\/\/)/i.test(url);
-
-// Imported and synced snapshots can hold placeholders from another installation.
-// Resolve them for comparison only; never use their embedded URL to navigate here.
-function originalUrl(url) {
-  const match = /^(?:chrome|moz)-extension:\/\/[^/?#]+\/replaced\/(?:index|replaced)\.html\?([^#]*)/.exec(url);
-  if (!match) return url;
-  const query = match[1];
-  if (!/(?:^|&)state=(?:redirect|open_faild)(?:&|$)/.test(query)) return url;
-  const target = /(?:^|&)url=([^&]+)/.exec(query);
-  if (!target) return url;
-  try {
-    const decoded = decodeURIComponent(target[1]);
-    return /^[a-z][a-z0-9+.-]*:/i.test(decoded) ? decoded : url;
-  } catch {
-    return url;
-  }
-}
 
 function addCount(counts, url, amount = 1) {
   counts.set(url, (counts.get(url) || 0) + amount);
@@ -34,7 +19,7 @@ function profile(session) {
     let complete = true;
     let activeTab;
     for (const tab of Object.values(window)) {
-      const url = typeof tab.url === "string" ? originalUrl(tab.url) : "";
+      const url = typeof tab.url === "string" ? (getPlaceholderTarget(tab.url) ?? tab.url) : "";
       const savedTab = { title: tab.title, url, index: tab.index };
       tabs.push(savedTab);
       if (tab.active) activeTab = savedTab;

@@ -1,6 +1,7 @@
 import log from "loglevel";
 import Sessions from "./sessions.js";
 import { saveSession } from "./save.js";
+import { normalizeSavedTabUrls } from "../common/replacedTabUrl.js";
 
 const logDir = "background/import";
 
@@ -17,6 +18,6 @@ export default async function importSessions(importedSessions) {
     if (existsSameSession) continue;
 
     importedSession.lastEditedTime = Date.now();
-    saveSession(importedSession);
+    saveSession(normalizeSavedTabUrls(importedSession));
   }
 }
