@@ -512,14 +512,15 @@ export default class PopupPage extends Component {
     this.lastFocusedElement.focus();
   };
 
-  openModal = (title, contentComponent) => {
+  openModal = (title, contentComponent, historyRoles) => {
     log.info(logDir, "openModal", title);
     this.lastFocusedElement = document.activeElement;
     this.setState({
       modal: {
         isOpen: true,
         title: title,
-        content: contentComponent
+        content: contentComponent,
+        historyRoles
       }
     });
   };
@@ -538,6 +539,16 @@ export default class PopupPage extends Component {
     focusTarget.focus();
   };
 
+  updateHistoryRoles = history => {
+    const historyRoles = new Map();
+    if (history?.reference) {
+      historyRoles.set(history.reference.id, "reference");
+      for (const { session } of history.entries) historyRoles.set(session.id, "earlier");
+      if (history.ambiguity) historyRoles.set(history.ambiguity.session.id, "uncertain");
+    }
+    this.setState(({ modal }) => ({ modal: { ...modal, historyRoles } }));
+  };
+
   openSessionHistory = sessionId => {
     this.closeMenu();
     this.openModal(
@@ -545,16 +556,20 @@ export default class PopupPage extends Component {
       <SessionHistoryModalContent
         key={sessionId}
         sessionId={sessionId}
+        onHistoryChange={this.updateHistoryRoles}
         closeModal={this.closeModal}
-      />
+      />,
+      new Map([[sessionId, "reference"]])
     );
   };
 
   render() {
+    const { historyRoles } = this.state.modal;
     return (
       <div
         id="popupPage"
-        className={this.state.isInTab ? "isInTab" : ""}
+        className={`${this.state.isInTab ? "isInTab" : ""} ${historyRoles ? "isReviewingHistory" : ""}`}
+        style={{ "--sidebar-width": `${this.state.sidebarWidth}px` }}
         onClick={this.state.menu.isOpen ? this.closeMenu : null}
         onContextMenu={this.state.menu.isOpen ? this.closeMenu : null}
       >
@@ -567,7 +582,7 @@ export default class PopupPage extends Component {
           undoStatus={this.state.undoStatus}
         />
         <div id="contents">
-          <div className="column sidebar" style={{ width: `${this.state.sidebarWidth}px` }}>
+          <div className="column sidebar">
             <OptionsArea
               sessions={this.state.sessions || []}
               filterValue={this.state.filterValue}
@@ -585,6 +600,7 @@ export default class PopupPage extends Component {
             <SessionsArea
               sessions={this.state.sessions || []}
               selectedSessionId={this.state.selectedSession.id || ""}
+              historyRoles={historyRoles}
               filterValue={this.state.filterValue}
               sortValue={this.state.sortValue}
               searchWords={this.state.searchWords}

@@ -21,12 +21,53 @@ html {
       height: 100%;
     }
     .sidebar {
-      width: 300px;
+      width: var(--sidebar-width);
       height: auto;
       margin: 10px;
       margin-right: 5px;
       flex-grow: 0;
       flex-shrink: 0;
+    }
+  }
+
+  &.isReviewingHistory {
+    --review-sidebar: min(var(--sidebar-width), max(100px, 100% - 340px));
+    position: relative;
+
+    [data-history-role="reference"] {
+      --history-accent: var(--highlight);
+    }
+    [data-history-role="earlier"] {
+      --history-accent: var(--info);
+    }
+    [data-history-role="uncertain"] {
+      --history-accent: var(--warn);
+    }
+
+    #contents .sidebar {
+      width: var(--review-sidebar);
+    }
+
+    // Keep native scrolling above the backdrop, without exposing session actions.
+    #sessionsArea {
+      z-index: 11;
+      .sessionItem {
+        pointer-events: none;
+      }
+    }
+
+    #modalBackground {
+      box-sizing: border-box;
+      padding-left: calc(var(--review-sidebar) + 15px);
+      background-clip: content-box;
+
+      #modal {
+        position: relative;
+        box-sizing: border-box;
+        width: 540px;
+        max-width: calc(100% - 16px);
+        max-height: calc(100% - 16px);
+      }
     }
   }
 

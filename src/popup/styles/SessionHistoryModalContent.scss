@@ -20,6 +20,7 @@
 
   .historySnapshot {
     border: 1px solid var(--line2);
+    border-left: 4px solid var(--history-accent);
     border-radius: 2px;
     padding: 8px;
   }
@@ -28,12 +29,8 @@
     margin-top: 6px;
   }
 
-  .historyAmbiguity,
   .historyNotice {
     border-left: 3px solid var(--warn);
-  }
-
-  .historyNotice {
     padding: 4px 8px;
   }
 

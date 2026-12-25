@@ -93,6 +93,15 @@
     background-color: var(--highlight-bg);
   }
 
+  &[data-history-role] {
+    box-shadow: inset 4px 0 var(--history-accent);
+    background-color: color-mix(in srgb, var(--history-accent) 18%, var(--main-bg));
+
+    .selectButton {
+      padding-left: 10px;
+    }
+  }
+
   &:not(.isSelected):hover {
     background-color: var(--line);
     .tag {

@@ -147,6 +147,7 @@ export default class SessionsArea extends Component {
     const {
       sessions,
       selectedSessionId,
+      historyRoles,
       filterValue,
       sortValue,
       searchWords,
@@ -187,8 +188,9 @@ export default class SessionsArea extends Component {
         className="scrollbar"
         ref={sessionsAreaRef}
         role="toolbar"
-        tabIndex="0"
-        onKeyDown={this.handleKeyDown}
+        tabIndex={historyRoles ? -1 : 0}
+        onMouseDown={historyRoles ? event => event.preventDefault() : undefined}
+        onKeyDown={historyRoles ? undefined : this.handleKeyDown}
       >
         {sessions.map(
           session =>
@@ -197,6 +199,7 @@ export default class SessionsArea extends Component {
               <SessionItem
                 session={session}
                 isSelected={selectedSessionId === session.id}
+                historyRole={historyRoles?.get(session.id)}
                 isTracking={trackingSessions.includes(session.id)}
                 ref={selectedSessionId === session.id ? this.selectedItemRef : null}
                 order={sortedSessions.findIndex(sortedSession => sortedSession.id === session.id)}

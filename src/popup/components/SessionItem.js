@@ -63,6 +63,7 @@ export default class Session extends Component {
     return (
       <div className={`sessionItem ${isSelected ? "isSelected" : ""} ${isTracking ? "isTracking" : ""}`}
         style={{ order: order }}
+        data-history-role={this.props.historyRole}
       >
         <button className="selectButton"
           onClick={() => handleSessionSelect(session.id)}

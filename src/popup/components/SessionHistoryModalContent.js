@@ -145,6 +145,7 @@ export default class SessionHistoryModalContent extends Component {
   }
 
   findHistory = async (stale = false) => {
+    if (this.state.history) this.props.onHistoryChange(null);
     this.setState({ step: "loading", history: null, selected: new Set(), stale });
     let history;
     try {
@@ -157,6 +158,7 @@ export default class SessionHistoryModalContent extends Component {
       return;
     }
     if (!this.active) return;
+    this.props.onHistoryChange(history);
     if (!history) this.setState({ step: "searchFailed" });
     else this.setState({ step: history.reference ? "review" : "unavailable", history });
   };
@@ -241,7 +243,7 @@ export default class SessionHistoryModalContent extends Component {
     const { reference, entries, ambiguity } = history;
     return (
       <>
-        <section className="historySnapshot">
+        <section className="historySnapshot" data-history-role="reference">
           {this.renderHeading("sessionHistoryReferenceLabel")}
           <SavedSession session={reference} />
         </section>
@@ -252,7 +254,7 @@ export default class SessionHistoryModalContent extends Component {
           ) : (
             <ol className="historyChain">
               {entries.map(({ session, evidence }, index) => (
-                <li className="historySnapshot" key={session.id}>
+                <li className="historySnapshot" data-history-role="earlier" key={session.id}>
                   <SavedSession session={session} />
                   <LinkEvidence
                     evidence={evidence}
@@ -273,7 +275,7 @@ export default class SessionHistoryModalContent extends Component {
           )}
         </section>
         {ambiguity && (
-          <section className="historySnapshot historyAmbiguity">
+          <section className="historySnapshot" data-history-role="uncertain">
             <h3>{message("sessionHistoryAmbiguityLabel")}</h3>
             <p>
               {message(
