@@ -160,7 +160,9 @@ export function SessionHistoryInspection({ review, retry }) {
                 {
                   reference: "sessionHistoryReferenceLabel",
                   earlier: "sessionHistoryEarlierLabel",
-                  uncertain: "sessionHistoryAmbiguityLabel"
+                  uncertain: card.deferred
+                    ? "sessionHistoryUncertainLabel"
+                    : "sessionHistoryAmbiguityLabel"
                 }[card.role]
               )}
             </h3>

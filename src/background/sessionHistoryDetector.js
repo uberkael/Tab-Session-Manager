@@ -242,7 +242,13 @@ export function createHistorySearch(reference) {
   const reviewedRecords = new Map([[reference.id, reference]]);
   const entries = [];
   let ambiguity = null;
+  let partial;
   let pairsCompared = 0;
+
+  function reportAmbiguity(older, evidence, reason, deferred = false) {
+    reviewedRecords.set(older.session.id, older.session);
+    return { session: summarize(older), evidence, reason, deferred };
+  }
 
   return {
     consider(candidate) {
@@ -260,13 +266,28 @@ export function createHistorySearch(reference) {
         entries.push({ session: summarize(older, current, matches), evidence });
         reviewedRecords.set(candidate.id, candidate);
         current = older;
+        partial = undefined;
       } else if (reason) {
-        ambiguity = { session: summarize(older), evidence, reason };
-        reviewedRecords.set(candidate.id, candidate);
+        // A small slice of a much larger save can share most of its own tabs
+        // without explaining the larger session. Don't let it hide older links.
+        if (older.informative < 80 && 10 * older.informative <= current.informative) {
+          partial ??= { older, evidence, reason };
+        } else {
+          ambiguity = reportAmbiguity(older, evidence, reason);
+          partial = undefined;
+        }
       }
     },
     finish() {
-      return { reference: referenceSummary, entries, ambiguity, pairsCompared, reviewedRecords };
+      const unresolved =
+        partial && reportAmbiguity(partial.older, partial.evidence, partial.reason, true);
+      return {
+        reference: referenceSummary,
+        entries,
+        ambiguity: ambiguity ?? unresolved ?? null,
+        pairsCompared,
+        reviewedRecords
+      };
     },
     get stopped() {
       return ambiguity !== null;

@@ -133,6 +133,37 @@ test("does not skip a marginal recent overlap to pick an older exact match", asy
   assert.equal(ambiguity.session.id, "marginal");
 });
 
+test("continues past tiny partial saves and links the next large version", async () => {
+  const current = session("current", 5, [urls(0, 1000), urls(1000, 903)]);
+  const subset = session("subset", 4, [urls(0, 12), urls(1000, 10)]);
+  const previous = session("previous", 3, [urls(0, 1000), urls(1000, 854)]);
+  const earlier = session("earlier", 2, [urls(0, 1000), urls(1000, 535)]);
+  const { entries, ambiguity, pairsCompared } = await search(current, [subset, previous, earlier]);
+
+  assert.deepEqual(entries.map(({ session }) => session.id), ["previous", "earlier"]);
+  assert.equal(ambiguity, null);
+  assert.equal(pairsCompared, 3);
+
+  const unrelated = session("other", 1, [urls(0, 1900, "other")]);
+  const fallback = await search(current, [subset, unrelated]);
+  assert.equal(fallback.ambiguity.session.id, subset.id);
+  assert.equal(fallback.ambiguity.deferred, true);
+  assert.equal(fallback.pairsCompared, 2);
+});
+
+test("defers intact tiny subsets but still stops at a later substantial ambiguity", async () => {
+  const current = session("current", 4, [urls(0, 22), urls(22, 400)]);
+  const subset = session("subset", 3, [urls(0, 22)]);
+  const uncertain = session("uncertain", 2, [urls(0, 22), urls(0, 48, "other")]);
+  const older = session("older", 1, [urls(0, 22), urls(22, 400)]);
+  const result = await search(current, [subset, uncertain, older]);
+  assert.deepEqual(result.entries, []);
+  assert.equal(result.ambiguity.session.id, uncertain.id);
+  assert.equal(result.ambiguity.reason, "inclusion");
+  assert.equal(result.ambiguity.deferred, false);
+  assert.equal(result.pairsCompared, 2);
+});
+
 test("window splits, new browser IDs, old dates and placeholder URLs do not hide continuity", async () => {
   const old = session("old", 1, [urls(0, 40)]);
   const date = 190 * 24 * 60 * 60 * 1000;
