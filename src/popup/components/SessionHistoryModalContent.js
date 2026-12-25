@@ -33,6 +33,20 @@ function SavedSessionMetadata({ session }) {
   );
 }
 
+function MetricFraction({ label, matched, total }) {
+  return (
+    <div>
+      <dt>{message(label)}</dt>
+      <dd>
+        <span className="historyFraction" role="math" aria-label={`${matched}/${total}`}>
+          <span aria-hidden="true">{matched}</span>
+          <span aria-hidden="true">{total}</span>
+        </span>
+      </dd>
+    </div>
+  );
+}
+
 function LinkEvidence({ evidence, session, newer }) {
   return (
     <div className="historyEvidence">
@@ -41,18 +55,21 @@ function LinkEvidence({ evidence, session, newer }) {
       </p>
       <p className="historyMetadata">{message("sessionHistoryRatioHintLabel")}</p>
       <dl className="historyMetrics">
-        <div>
-          <dt>{message("tabsLabel")}</dt>
-          <dd>{evidence.sharedOccurrences}/{session.tabsNumber}</dd>
-        </div>
-        <div>
-          <dt>{message("windowsLabel")}</dt>
-          <dd>{evidence.exactWindows}/{session.windowsNumber}</dd>
-        </div>
-        <div>
-          <dt>{message("sessionHistoryDistinctUrlsLabel")}</dt>
-          <dd>{evidence.sharedDistinct}/{session.distinctUrls}</dd>
-        </div>
+        <MetricFraction
+          label="tabsLabel"
+          matched={evidence.sharedOccurrences}
+          total={session.tabsNumber}
+        />
+        <MetricFraction
+          label="sessionHistoryIdenticalWindowsLabel"
+          matched={evidence.exactWindows}
+          total={session.windowsNumber}
+        />
+        <MetricFraction
+          label="sessionHistoryDistinctUrlsLabel"
+          matched={evidence.sharedDistinct}
+          total={session.distinctUrls}
+        />
       </dl>
       <p className="historyMetadata">
         {message("sessionHistoryWindowOverlapLabel", [

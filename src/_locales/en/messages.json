@@ -242,6 +242,9 @@
   "sessionHistoryComparedWithLabel": {
     "message": "Compared with the next newer version: $1"
   },
+  "sessionHistoryIdenticalWindowsLabel": {
+    "message": "Identical windows"
+  },
   "sessionHistoryDistinctUrlsLabel": {
     "message": "Distinct URLs"
   },
