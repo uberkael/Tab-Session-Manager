@@ -109,7 +109,7 @@
     margin: 0;
   }
 
-  &[data-history-role="earlier"] .selectButton {
+  &:is([data-history-role="earlier"], [data-history-role="uncertain"]) .selectButton {
     padding-right: 26px;
   }
 

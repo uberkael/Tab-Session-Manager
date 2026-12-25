@@ -23,9 +23,14 @@ function session(id, date, windows, extra = {}) {
   };
 }
 
-async function search(reference, candidates, getOriginalUrl) {
+const chromiumPlaceholder = url =>
+  `chrome-extension://${"a".repeat(32)}/replaced/index.html?state=redirect&url=${encodeURIComponent(url)}`;
+const firefoxPlaceholder = url =>
+  `moz-extension://11111111-2222-4333-8444-555555555555/replaced/replaced.html?url=${encodeURIComponent(url)}&state=open_faild`;
+
+async function search(reference, candidates) {
   const { createHistorySearch } = await detector;
-  const search = createHistorySearch(reference, getOriginalUrl);
+  const search = createHistorySearch(reference);
   for (const candidate of candidates) {
     if (search.stopped) break;
     search.consider(candidate);
@@ -56,7 +61,7 @@ test("window previews prefer saved names and useful tab labels over browser page
     [
       urls(0, 1),
       urls(1, 2),
-      ["about:blank", "replaced:https://example.test/"],
+      ["about:blank", chromiumPlaceholder("https://example.test/")],
       ["about:blank"]
     ],
     { windowsInfo: { "new-window-0": { title: "Work" }, "new-window-1": { title: " " } } }
@@ -68,7 +73,7 @@ test("window previews prefer saved names and useful tab labels over browser page
   blank.active = true;
   withoutTitle.title = "";
 
-  const result = await search(reference, [], url => url.replace(/^replaced:/, ""));
+  const result = await search(reference, []);
   assert.deepEqual(
     result.reference.windows.map(window => window.labels),
     [
@@ -133,13 +138,11 @@ test("window splits, new browser IDs, old dates and placeholder URLs do not hide
   const date = 190 * 24 * 60 * 60 * 1000;
   const current = session("current", date, [
     urls(0, 20).reverse(),
-    urls(20, 20).map(url => `replaced:${url}`)
+    urls(20, 20).map(chromiumPlaceholder)
   ]);
   const temp = session("temp", date - 1, [urls(0, 40)], { tag: ["temp"] });
   const sameDate = session("sameDate", date, [urls(0, 40)]);
-  const { entries, pairsCompared } = await search(current, [sameDate, temp, old], url =>
-    url.replace(/^replaced:/, "")
-  );
+  const { entries, pairsCompared } = await search(current, [sameDate, temp, old]);
   assert.deepEqual(
     entries.map(({ session }) => session.id),
     ["old"]
@@ -148,6 +151,34 @@ test("window splits, new browser IDs, old dates and placeholder URLs do not hide
   assert.equal(entries[0].evidence.sharedInOlderWindow, 40);
   assert.equal(entries[0].evidence.sharedInNewerWindow, 20);
   assert.equal(pairsCompared, 1);
+});
+
+test("links identical windows across plain saves and deferred tabs from Chrome and Firefox", async () => {
+  const page = "https://example.test/read?key=a%20b&filter=yes#section";
+  const windows = [[page, ...urls(0, 5)], urls(5, 6)];
+  const plain = session("plain", 1, windows);
+  const chrome = session("chrome", 2, windows.map(tabs => tabs.map(chromiumPlaceholder)));
+  const firefox = session("firefox", 3, windows.map(tabs => tabs.map(firefoxPlaceholder)));
+
+  const { entries, ambiguity, reference } = await search(firefox, [chrome, plain]);
+  assert.deepEqual(entries.map(({ session }) => session.id), ["chrome", "plain"]);
+  assert.deepEqual(entries.map(({ evidence }) => evidence.exactWindows), [2, 2]);
+  assert.equal(reference.windows[0].tabs[0].url, page);
+  assert.equal(ambiguity, null);
+});
+
+test("does not interpret ordinary pages or malformed placeholders as original URLs", async () => {
+  const placeholder = chromiumPlaceholder("https://example.test/");
+  const otherUrls = [
+    placeholder.replace("chrome-extension://", "https://"),
+    placeholder.replace("/replaced/index.html", "/other/index.html"),
+    placeholder.replace("state=redirect", "state=other"),
+    placeholder.replace(/&url=.*/, ""),
+    placeholder.replace(/url=.*/, "url=%ZZ"),
+    placeholder.replace(/url=.*/, "url=relative")
+  ];
+  const { reference } = await search(session("reference", 1, [otherUrls]), []);
+  assert.deepEqual(reference.windows[0].tabs.map(tab => tab.url), otherUrls);
 });
 
 test("matches an intact window only once and marks the extra copies in the other window", async () => {

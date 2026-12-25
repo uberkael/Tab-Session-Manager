@@ -109,7 +109,7 @@ export default class Session extends Component {
           </div>
         </button>
 
-        {historyRole === "earlier" && (
+        {(historyRole === "earlier" || historyRole === "uncertain") && (
           <input
             className="historyRowCheckbox"
             type="checkbox"

@@ -115,11 +115,14 @@ function LinkEvidence({ evidence, newer }) {
   );
 }
 
-function VersionList({ sessions }) {
+function VersionList({ sessions, uncertainId }) {
   return (
     <ul className="historyVersionList">
       {sessions.map(session => (
-        <li key={session.id}>{sessionIdentity(session)}</li>
+        <li key={session.id}>
+          {sessionIdentity(session)}
+          {session.id === uncertainId && ` · ${message("sessionHistoryUncertainLabel")}`}
+        </li>
       ))}
     </ul>
   );
@@ -179,7 +182,7 @@ export function SessionHistoryInspection({ review, retry }) {
   );
 }
 
-export default function SessionHistoryModalContent({ sessions, confirm, close, result }) {
+export default function SessionHistoryModalContent({ sessions, uncertainId, confirm, close, result }) {
   const busy = result?.status === "pending";
   const deleted = result?.status === "deleted";
   const failed = result?.status === "failed";
@@ -209,7 +212,7 @@ export default function SessionHistoryModalContent({ sessions, confirm, close, r
               [String(affected.length)]
             )}
           </p>
-          {!failed && <VersionList sessions={affected} />}
+          {!failed && <VersionList sessions={affected} uncertainId={uncertainId} />}
           {!result && getSettings("signedInEmail") && <p>{message("sessionHistorySyncLabel")}</p>}
           {syncFailed && (
             <div className="historyNotice">

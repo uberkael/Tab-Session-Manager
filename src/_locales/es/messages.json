@@ -275,6 +275,12 @@
   "sessionHistoryClearSelectionLabel": {
     "message": "Desmarcar todas"
   },
+  "sessionHistorySelectLinkedLabel": {
+    "message": "Marcar vinculadas"
+  },
+  "sessionHistoryUncertainLabel": {
+    "message": "Coincidencia dudosa"
+  },
   "sessionHistorySelectAllLabel": {
     "message": "Marcar todas"
   },

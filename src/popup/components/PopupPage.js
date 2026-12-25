@@ -580,7 +580,13 @@ export default class PopupPage extends Component {
       newer = entry.session;
     }
     if (ambiguity) cards.set(ambiguity.session.id, { ...ambiguity, role: "uncertain", newer });
-    this.updateHistoryReview({ status: "ready", cards, selected, linkedCount: entries.length });
+    this.updateHistoryReview({
+      status: "ready",
+      cards,
+      selected,
+      linkedCount: entries.length,
+      uncertainId: ambiguity?.session.id
+    });
   };
 
   updateHistoryReview = updates => {
@@ -601,11 +607,13 @@ export default class PopupPage extends Component {
 
   toggleHistoryFilter = () => this.updateHistoryReview({ only: !this.state.historyReview.only });
 
-  toggleAllHistorySelection = () => {
-    const { cards, linkedCount, selected } = this.state.historyReview;
+  toggleAllHistorySelection = clear => {
+    const { cards, selected } = this.state.historyReview;
     const next = new Set();
-    if (selected.size !== linkedCount) {
-      for (const [id, card] of cards) if (card.role === "earlier") next.add(id);
+    if (!clear) {
+      for (const [id, card] of cards) {
+        if (card.role === "earlier" || selected.has(id)) next.add(id);
+      }
     }
     this.updateHistoryReview({ selected: next });
   };
@@ -618,13 +626,14 @@ export default class PopupPage extends Component {
   };
 
   confirmHistoryDeletion = () => {
-    const { cards, selected, sessionId } = this.state.historyReview;
+    const { cards, selected, sessionId, uncertainId } = this.state.historyReview;
     if (!selected.size) return;
     const sessions = Array.from(selected, id => cards.get(id).session);
     const reference = cards.get(sessionId).session;
     const content = result => (
       <SessionHistoryModalContent
         sessions={sessions}
+        uncertainId={uncertainId}
         close={this.closeModal}
         confirm={remove}
         result={result}

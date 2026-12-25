@@ -1,7 +1,6 @@
 import log from "loglevel";
 import Sessions from "./sessions";
 import { createHistorySearch } from "./sessionHistoryDetector.js";
-import { returnReplaceParameter } from "./replace";
 import { notifySessionRemoved } from "./save";
 import { recordChange } from "./undo";
 
@@ -32,17 +31,6 @@ function isEligible(session) {
   return session && Number.isFinite(session.date) && !session.tag?.includes("temp");
 }
 
-function getOriginalUrl(url) {
-  if (typeof url !== "string") return "";
-  try {
-    const parameter = returnReplaceParameter(url);
-    return parameter.isReplaced && parameter.url ? parameter.url : url;
-  } catch (error) {
-    if (error instanceof URIError) return url;
-    throw error;
-  }
-}
-
 export async function findSessionHistory(id) {
   const started = performance.now();
   let recordsRead = 0;
@@ -52,7 +40,7 @@ export async function findSessionHistory(id) {
     reference => {
       if (reference) recordsRead++;
       if (!isEligible(reference)) return false;
-      search = createHistorySearch(reference, getOriginalUrl);
+      search = createHistorySearch(reference);
       return true;
     },
     candidate => {
@@ -72,8 +60,10 @@ export async function findSessionHistory(id) {
   }
 
   const { reference, entries, ambiguity, pairsCompared, reviewedRecords } = search.finish();
+  const reviewed = [reference, ...entries.map(entry => entry.session)];
+  if (ambiguity) reviewed.push(ambiguity.session);
   await Promise.all(
-    [reference, ...entries.map(entry => entry.session)].map(async session => {
+    reviewed.map(async session => {
       session.revision = await revisionOf(serialize(reviewedRecords.get(session.id)));
     })
   );

@@ -275,6 +275,12 @@
   "sessionHistoryClearSelectionLabel": {
     "message": "Deselect all"
   },
+  "sessionHistorySelectLinkedLabel": {
+    "message": "Select linked"
+  },
+  "sessionHistoryUncertainLabel": {
+    "message": "Uncertain match"
+  },
   "sessionHistorySelectAllLabel": {
     "message": "Select all"
   },

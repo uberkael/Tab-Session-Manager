@@ -182,6 +182,9 @@ export default class SessionsArea extends Component {
     }
     const positions = new Map(sortedSessions.map((session, index) => [session.id, index]));
     const count = historyReview?.selected.size ?? 0;
+    const linkedCount = historyReview?.linkedCount ?? 0;
+    const selectedLinked = count - Number(Boolean(historyReview?.selected.has(historyReview.uncertainId)));
+    const clearSelection = count > 0 && selectedLinked === linkedCount;
     let hidden = 0;
     if (historyReview) {
       for (const id of historyReview.selected) if (!positions.has(id)) hidden++;
@@ -277,13 +280,15 @@ export default class SessionsArea extends Component {
               </button>
               <button
                 type="button"
-                disabled={historyReview.status !== "ready" || !historyReview.linkedCount}
-                onClick={toggleAllHistorySelection}
+                disabled={historyReview.status !== "ready" || (!linkedCount && !count)}
+                onClick={() => toggleAllHistorySelection(clearSelection)}
               >
                 {message(
-                  count > 0 && count === historyReview.linkedCount
+                  clearSelection
                     ? "sessionHistoryClearSelectionLabel"
-                    : "sessionHistorySelectAllLabel"
+                    : historyReview.uncertainId
+                      ? "sessionHistorySelectLinkedLabel"
+                      : "sessionHistorySelectAllLabel"
                 )}
               </button>
               <button type="button" onClick={exitSessionHistory}>
