@@ -236,14 +236,20 @@
   "sessionHistoryStartTimeLabel": {
     "message": "Browser session started: $1"
   },
-  "sessionHistoryInspectLabel": {
-    "message": "Inspect saved windows"
+  "sessionHistorySavedWindowsLabel": {
+    "message": "Saved windows"
   },
   "sessionHistoryComparedWithLabel": {
     "message": "Compared with the next newer version: $1"
   },
-  "sessionHistoryEvidenceLabel": {
-    "message": "Distinct URLs shared: $1. Matching tab occurrences: $2. Identical windows: $3."
+  "sessionHistoryDistinctUrlsLabel": {
+    "message": "Distinct URLs"
+  },
+  "sessionHistoryRatioHintLabel": {
+    "message": "Matches / total in this version"
+  },
+  "sessionHistoryMissingCountLabel": {
+    "message": "Tabs absent from the newer version: $1"
   },
   "sessionHistoryWindowOverlapLabel": {
     "message": "Most shared URLs in one window: $1 in this version, $2 in the newer version."

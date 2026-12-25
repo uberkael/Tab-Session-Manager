@@ -6,13 +6,6 @@
     margin: 0 0 6px;
   }
 
-  .historyWindows,
-  .historyTabs {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
   .historySnapshot {
     border: 1px solid var(--line2);
     border-left: 4px solid var(--history-accent);
@@ -25,49 +18,49 @@
     padding: 4px 8px;
   }
 
-  .historyMetadata,
-  .historyEvidence,
-  .historyUrl {
+  .historyMetadata {
     color: var(--sub-text);
   }
 
-  .historyEvidence {
+  .historyKind {
+    color: var(--sub-text);
+    font-weight: 600;
+  }
+
+  .historySessionName {
+    font-size: 17px;
+    margin: 3px 0 6px;
+  }
+
+  .historyEvidence,
+  .historyWindowsTitle {
+    border-top: 1px solid var(--line2);
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+
+  .historyMetrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
     margin: 6px 0;
-  }
 
-  .historyWindows {
-    padding-left: 10px;
-  }
+    div {
+      flex: 1 1 88px;
+      border: 1px solid var(--line2);
+      border-radius: 2px;
+      padding: 4px 6px;
+    }
 
-  .historyWindowButton {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    width: 100%;
-    text-align: start;
-  }
+    dt {
+      color: var(--sub-text);
+    }
 
-  .historyWindowSummary > * {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .historyTabs li {
-    border-bottom: 1px solid var(--line);
-    padding: 4px 0;
-  }
-
-  .historyUrl {
-    user-select: text;
-  }
-
-  .historyMissingTab {
-    display: inline-block;
-    border: 1px solid var(--warn);
-    border-radius: 2px;
-    margin-top: 2px;
-    padding: 0 3px;
+    dd {
+      font-size: 16px;
+      font-weight: bold;
+      margin: 2px 0 0;
+    }
   }
 
   .historyVersionList {
@@ -82,26 +75,14 @@
     margin-top: 8px;
   }
 
-  button {
+  :where(.historyActions) button,
+  .historyRetry {
     background: var(--main-bg);
     color: var(--main-text);
     border: 1px solid var(--button);
     border-radius: 2px;
     padding: 4px 6px;
     cursor: pointer;
-  }
-
-  button[aria-expanded] {
-    margin-top: 4px;
-  }
-
-  button[aria-expanded]::before {
-    content: "▸";
-    margin-right: 5px;
-  }
-
-  button[aria-expanded="true"]::before {
-    content: "▾";
   }
 
   button:not(:disabled):hover,

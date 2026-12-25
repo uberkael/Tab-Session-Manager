@@ -232,6 +232,7 @@ function summarize(profile, newer, matches) {
     sessionStartTime: session.sessionStartTime,
     windowsNumber: windows.length,
     tabsNumber,
+    distinctUrls: profile.counts.size,
     windows: windows.map(window => details.get(window))
   };
 }

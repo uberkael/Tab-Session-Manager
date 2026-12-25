@@ -222,6 +222,8 @@ test("matches an intact window only once and marks the extra copies in the other
   assert.equal(entries[0].evidence.exactWindows, 1);
   assert.equal(entries[0].evidence.sharedDistinct, 25);
   assert.equal(entries[0].evidence.sharedOccurrences, 25);
+  assert.equal(entries[0].session.distinctUrls, 25);
+  assert.equal(entries[0].session.tabsNumber, 45);
   assert.deepEqual(
     entries[0].session.windows.map(({ tabs }) => tabs.filter(tab => tab.missing).length),
     [0, 20, 0]

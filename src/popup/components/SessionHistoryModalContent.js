@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import browser from "webextension-polyfill";
 import moment from "moment";
 import { getSettings } from "src/settings/settings";
 import { generateTagLabel } from "../actions/generateTagLabel";
 import generateWindowsInfo from "../actions/generateWindowsInfo";
+import DetailsContainer from "./DetailsContainer";
 import "../styles/SessionHistoryModalContent.scss";
 
 const message = (key, substitutions) => browser.i18n.getMessage(key, substitutions);
@@ -12,57 +13,10 @@ const sessionName = ({ name }) =>
   typeof name === "string" && name.trim() ? name : message("sessionHistoryUnnamedLabel");
 const sessionIdentity = session => `${sessionName(session)} · ${formatDate(session.date)}`;
 
-const SavedWindow = React.memo(function SavedWindow({ window: { labels, tabs }, index }) {
-  const [expanded, setExpanded] = useState(false);
-  const windowLabel = `${message("windowLabel")} ${index + 1}`;
-  const [heading, ...preview] = labels;
-
+function SavedSessionMetadata({ session }) {
   return (
-    <li>
-      <button
-        type="button"
-        className="historyWindowButton"
-        aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
-      >
-        <span className="historyWindowSummary">
-          <strong>{heading || windowLabel}</strong>
-          <span className="historyMetadata">
-            {heading && `${windowLabel} · `}
-            {`${tabs.length} ${message(tabs.length === 1 ? "tabLabel" : "tabsLabel")}`}
-          </span>
-          {preview.map(label => (
-            <span className="historyMetadata" key={label}>
-              {label}
-            </span>
-          ))}
-        </span>
-      </button>
-      {expanded && (
-        <ul className="historyTabs">
-          {tabs.map(({ title, url, missing }, tabIndex) => (
-            <li key={tabIndex}>
-              {title && <div>{title}</div>}
-              <div className="historyUrl">{url}</div>
-              {missing && (
-                <span className="historyMissingTab">
-                  {message("sessionHistoryMissingTabLabel")}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </li>
-  );
-});
-
-const SavedSession = React.memo(function SavedSession({ session }) {
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <div>
-      <strong>{sessionName(session)}</strong>
+    <>
+      <h2 className="historySessionName">{sessionName(session)}</h2>
       <div className="historyMetadata">
         {formatDate(session.date)} ·{" "}
         {generateWindowsInfo(session.windowsNumber, session.tabsNumber)}
@@ -75,43 +29,38 @@ const SavedSession = React.memo(function SavedSession({ session }) {
           {message("sessionHistoryStartTimeLabel", [formatDate(session.sessionStartTime)])}
         </div>
       )}
-      {session.windows.length > 0 && (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-label={`${message("sessionHistoryInspectLabel")}: ${sessionIdentity(session)}`}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {message("sessionHistoryInspectLabel")}
-        </button>
-      )}
-      {expanded && (
-        <ul className="historyWindows">
-          {session.windows.map((window, index) => (
-            <SavedWindow key={index} window={window} index={index} />
-          ))}
-        </ul>
-      )}
-    </div>
+    </>
   );
-});
+}
 
-function LinkEvidence({ evidence, newer }) {
+function LinkEvidence({ evidence, session, newer }) {
   return (
-    <p className="historyEvidence">
-      {message("sessionHistoryComparedWithLabel", [sessionIdentity(newer)])}
-      <br />
-      {message("sessionHistoryEvidenceLabel", [
-        String(evidence.sharedDistinct),
-        String(evidence.sharedOccurrences),
-        String(evidence.exactWindows)
-      ])}
-      <br />
-      {message("sessionHistoryWindowOverlapLabel", [
-        String(evidence.sharedInOlderWindow),
-        String(evidence.sharedInNewerWindow)
-      ])}
-    </p>
+    <div className="historyEvidence">
+      <p className="historyMetadata">
+        {message("sessionHistoryComparedWithLabel", [sessionIdentity(newer)])}
+      </p>
+      <p className="historyMetadata">{message("sessionHistoryRatioHintLabel")}</p>
+      <dl className="historyMetrics">
+        <div>
+          <dt>{message("tabsLabel")}</dt>
+          <dd>{evidence.sharedOccurrences}/{session.tabsNumber}</dd>
+        </div>
+        <div>
+          <dt>{message("windowsLabel")}</dt>
+          <dd>{evidence.exactWindows}/{session.windowsNumber}</dd>
+        </div>
+        <div>
+          <dt>{message("sessionHistoryDistinctUrlsLabel")}</dt>
+          <dd>{evidence.sharedDistinct}/{session.distinctUrls}</dd>
+        </div>
+      </dl>
+      <p className="historyMetadata">
+        {message("sessionHistoryWindowOverlapLabel", [
+          String(evidence.sharedInOlderWindow),
+          String(evidence.sharedInNewerWindow)
+        ])}
+      </p>
+    </div>
   );
 }
 
@@ -138,8 +87,8 @@ export function SessionHistoryInspection({ review, retry }) {
   }[review.status];
 
   return (
-    <div className="sessionHistoryContent historyInspection scrollbar">
-      <h3>{message("sessionHistoryEarlierLabel")}</h3>
+    <div key={review.focusedId} className="sessionHistoryContent historyInspection scrollbar">
+      {statusLabel && <h3>{message("sessionHistoryEarlierLabel")}</h3>}
       {review.stale && (
         <p className="historyNotice" role="status">
           {message("sessionHistoryStaleLabel")}
@@ -147,7 +96,7 @@ export function SessionHistoryInspection({ review, retry }) {
       )}
       {statusLabel && <p role="status">{message(statusLabel)}</p>}
       {(review.status === "failed" || review.status === "unknown") && (
-        <button type="button" onClick={retry}>
+        <button type="button" className="historyRetry" onClick={retry}>
           {message("sessionHistoryRetryLabel")}
         </button>
       )}
@@ -155,7 +104,7 @@ export function SessionHistoryInspection({ review, retry }) {
         <>
           {review.linkedCount === 0 && <p>{message("sessionHistoryEmptyLabel")}</p>}
           <section className="historySnapshot" data-history-role={card.role}>
-            <h3>
+            <div className="historyKind">
               {message(
                 {
                   reference: "sessionHistoryReferenceLabel",
@@ -165,7 +114,8 @@ export function SessionHistoryInspection({ review, retry }) {
                     : "sessionHistoryAmbiguityLabel"
                 }[card.role]
               )}
-            </h3>
+            </div>
+            <SavedSessionMetadata session={card.session} />
             {card.reason && (
               <p>
                 {message(
@@ -175,9 +125,16 @@ export function SessionHistoryInspection({ review, retry }) {
                 )}
               </p>
             )}
-            <SavedSession key={card.session.id} session={card.session} />
-            {card.evidence && <LinkEvidence evidence={card.evidence} newer={card.newer} />}
+            {card.evidence && (
+              <LinkEvidence evidence={card.evidence} session={card.session} newer={card.newer} />
+            )}
           </section>
+          {card.session.windows.length > 0 && (
+            <>
+              <h3 className="historyWindowsTitle">{message("sessionHistorySavedWindowsLabel")}</h3>
+              <DetailsContainer session={card.session} readOnly />
+            </>
+          )}
         </>
       )}
     </div>

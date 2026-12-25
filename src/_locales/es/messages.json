@@ -236,14 +236,20 @@
   "sessionHistoryStartTimeLabel": {
     "message": "Inicio de la sesión del navegador: $1"
   },
-  "sessionHistoryInspectLabel": {
-    "message": "Inspeccionar ventanas guardadas"
+  "sessionHistorySavedWindowsLabel": {
+    "message": "Ventanas guardadas"
   },
   "sessionHistoryComparedWithLabel": {
     "message": "Comparación con la siguiente versión más reciente: $1"
   },
-  "sessionHistoryEvidenceLabel": {
-    "message": "URLs distintas compartidas: $1. Apariciones de pestañas coincidentes: $2. Ventanas idénticas: $3."
+  "sessionHistoryDistinctUrlsLabel": {
+    "message": "URLs distintas"
+  },
+  "sessionHistoryRatioHintLabel": {
+    "message": "Coincidencias / total en esta versión"
+  },
+  "sessionHistoryMissingCountLabel": {
+    "message": "Pestañas que faltan en la versión más reciente: $1"
   },
   "sessionHistoryWindowOverlapLabel": {
     "message": "Máximo de URLs compartidas en una ventana: $1 en esta versión y $2 en la más reciente."

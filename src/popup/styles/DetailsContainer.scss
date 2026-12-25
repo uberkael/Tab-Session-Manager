@@ -142,6 +142,50 @@
     }
   }
 
+  &.isReadOnly {
+    margin-top: 0;
+    overflow: visible;
+
+    .windowContainer {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 5px;
+      margin-bottom: 5px;
+    }
+
+    .windowPreview,
+    .missingTabCount {
+      margin-left: 32px;
+    }
+
+    .windowPreview {
+      color: var(--sub-text);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .tabSnapshot {
+      min-width: 0;
+      user-select: text;
+    }
+
+    .tabSnapshot .tabTitle,
+    .tabUrl {
+      display: block;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .tabUrl {
+      color: var(--sub-text);
+    }
+
+    .missingTab,
+    .missingTabCount {
+      font-weight: 600;
+    }
+  }
+
   button {
     display: block;
     background-color: transparent;
