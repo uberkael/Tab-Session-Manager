@@ -138,11 +138,20 @@ export async function removeSession(id, isSendResponce = true) {
   log.log(logDir, "removeSession()", id, isSendResponce);
   try {
     await Sessions.delete(id);
-    pushRemovedQueue(id);
-    if (isSendResponce) sendMessage("deleteSession", { id: id });
   } catch (e) {
     log.error(logDir, "removeSession()", e);
-    return Promise.reject(e);
+    throw e;
+  }
+  await notifySessionRemoved(id, isSendResponce).catch(e => {
+    log.error(logDir, "notifySessionRemoved()", e);
+  });
+}
+
+export async function notifySessionRemoved(id, isSendResponce = true) {
+  try {
+    await pushRemovedQueue(id);
+  } finally {
+    if (isSendResponce) await sendMessage("deleteSession", { id: id });
   }
 }
 

@@ -160,7 +160,7 @@ export const pushRemovedQueue = id => {
   log.log(logDir, "pushRemovedQueue()", id);
   let removedQueue = getSettings("removedQueue") || [];
   removedQueue.push(id);
-  setSettings("removedQueue", removedQueue);
+  return setSettings("removedQueue", removedQueue);
 };
 
 let autoSyncTimer;
