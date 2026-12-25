@@ -206,6 +206,96 @@
   "makeCopySessionLabel": {
     "message": "Make a copy of the session"
   },
+  "findSessionHistoryLabel": {
+    "message": "Find earlier versions"
+  },
+  "sessionHistoryLoadingLabel": {
+    "message": "Looking for earlier versions…"
+  },
+  "sessionHistoryUnavailableLabel": {
+    "message": "The reference version is no longer available."
+  },
+  "sessionHistorySearchFailedLabel": {
+    "message": "Could not look for earlier versions."
+  },
+  "sessionHistoryRetryLabel": {
+    "message": "Search again"
+  },
+  "sessionHistoryReferenceLabel": {
+    "message": "Reference version (will be kept)"
+  },
+  "sessionHistoryEarlierLabel": {
+    "message": "Earlier versions"
+  },
+  "sessionHistoryEmptyLabel": {
+    "message": "No earlier versions could be linked."
+  },
+  "sessionHistoryUnnamedLabel": {
+    "message": "Unnamed session"
+  },
+  "sessionHistoryStartTimeLabel": {
+    "message": "Browser session started: $1"
+  },
+  "sessionHistoryInspectLabel": {
+    "message": "Inspect saved windows"
+  },
+  "sessionHistoryComparedWithLabel": {
+    "message": "Compared with the next newer version: $1"
+  },
+  "sessionHistoryEvidenceLabel": {
+    "message": "Distinct URLs shared: $1. Matching tab occurrences: $2. Identical windows: $3."
+  },
+  "sessionHistoryWindowOverlapLabel": {
+    "message": "Most shared URLs in one window: $1 in this version, $2 in the newer version."
+  },
+  "sessionHistoryMissingTabLabel": {
+    "message": "Not in the next newer version"
+  },
+  "sessionHistoryAmbiguityLabel": {
+    "message": "Search stopped at an uncertain match"
+  },
+  "sessionHistoryInclusionLabel": {
+    "message": "The overlap may come from one version being included in a broader save rather than from the same session continuing."
+  },
+  "sessionHistoryWeakOverlapLabel": {
+    "message": "The overlap is too small to link these saves confidently."
+  },
+  "sessionHistorySelectLabel": {
+    "message": "Select for deletion"
+  },
+  "sessionHistoryReviewDeletionLabel": {
+    "message": "Review deletion"
+  },
+  "sessionHistoryConfirmLabel": {
+    "message": "Confirm deletion"
+  },
+  "sessionHistoryDeleteCountLabel": {
+    "message": "Selected for deletion: $1. The reference version will be kept."
+  },
+  "sessionHistorySyncLabel": {
+    "message": "Any synced copies of the selected sessions will also be removed from cloud storage on the next sync."
+  },
+  "sessionHistoryBackLabel": {
+    "message": "Back to review"
+  },
+  "sessionHistoryDeletingLabel": {
+    "message": "Deleting selected versions…"
+  },
+  "sessionHistoryStaleLabel": {
+    "message": "The reviewed saves changed. No sessions were deleted. Review the refreshed results before trying again."
+  },
+  "sessionHistoryDeleteFailedLabel": {
+    "message": "Deletion failed. No sessions were deleted."
+  },
+  "sessionHistoryDeleteUnknownLabel": {
+    "message": "Could not confirm the deletion result. Check the session list before trying again."
+  },
+  "sessionHistoryDeletedLabel": {
+    "message": "Versions deleted: $1."
+  },
+  "sessionHistorySyncFailedLabel": {
+    "message": "Cloud deletion could not be queued for $1 of these versions. Their synced copies may remain."
+  },
   "registerTrackingLabel": {
     "message": "Track window changes"
   },

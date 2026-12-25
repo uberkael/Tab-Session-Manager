@@ -27,6 +27,7 @@ import Notification from "./Notification";
 import SaveArea from "./SaveArea";
 import Menu from "./Menu";
 import Modal from "./Modal";
+import SessionHistoryModalContent from "./SessionHistoryModalContent";
 import Error from "./Error";
 import DonationMessage from "./DonationMessage";
 import "../styles/PopupPage.scss";
@@ -288,7 +289,7 @@ export default class PopupPage extends Component {
         const infoIndex = searchInfo.findIndex(info => info.id === deletedSessionId);
         if (sessionIndex === -1) return;
         sessions.splice(sessionIndex, 1);
-        searchInfo.splice(infoIndex, 1);
+        if (infoIndex !== -1) searchInfo.splice(infoIndex, 1);
         break;
       }
       case "deleteAll": {
@@ -528,10 +529,25 @@ export default class PopupPage extends Component {
       modal: {
         isOpen: false,
         title: this.state.modal.title,
-        content: this.state.modal.content
+        content: null
       }
     });
-    this.lastFocusedElement.focus();
+    const focusTarget = this.lastFocusedElement.isConnected
+      ? this.lastFocusedElement
+      : this.sessionsAreaElement.current;
+    focusTarget.focus();
+  };
+
+  openSessionHistory = sessionId => {
+    this.closeMenu();
+    this.openModal(
+      browser.i18n.getMessage("findSessionHistoryLabel"),
+      <SessionHistoryModalContent
+        key={sessionId}
+        sessionId={sessionId}
+        closeModal={this.closeModal}
+      />
+    );
   };
 
   render() {
@@ -577,6 +593,7 @@ export default class PopupPage extends Component {
               removeSession={this.removeSession}
               selectSession={this.selectSession}
               openMenu={this.openMenu}
+              openSessionHistory={this.openSessionHistory}
               toggleSearchBar={this.toggleSearchBar}
               isInitSessions={this.state.isInitSessions}
               error={this.state.error}
@@ -605,6 +622,7 @@ export default class PopupPage extends Component {
               removeWindow={this.removeWindow}
               removeTab={this.removeTab}
               openMenu={this.openMenu}
+              openSessionHistory={this.openSessionHistory}
               openModal={this.openModal}
               closeModal={this.closeModal}
             />

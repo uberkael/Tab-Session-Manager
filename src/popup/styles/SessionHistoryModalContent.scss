@@ -1,0 +1,139 @@
+.sessionHistoryModalContent {
+  overflow-wrap: anywhere;
+
+  h3,
+  p {
+    margin: 0 0 6px;
+  }
+
+  section + section {
+    margin-top: 12px;
+  }
+
+  .historyChain,
+  .historyWindows,
+  .historyTabs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .historySnapshot {
+    border: 1px solid var(--line2);
+    border-radius: 2px;
+    padding: 8px;
+  }
+
+  .historySnapshot + .historySnapshot {
+    margin-top: 6px;
+  }
+
+  .historyAmbiguity,
+  .historyNotice {
+    border-left: 3px solid var(--warn);
+  }
+
+  .historyNotice {
+    padding: 4px 8px;
+  }
+
+  .historyMetadata,
+  .historyEvidence,
+  .historyUrl {
+    color: var(--sub-text);
+  }
+
+  .historyEvidence {
+    margin: 6px 0;
+  }
+
+  .historyWindows {
+    padding-left: 10px;
+  }
+
+  .historyWindowButton {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    width: 100%;
+    text-align: start;
+  }
+
+  .historyWindowSummary > * {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .historyTabs li {
+    border-bottom: 1px solid var(--line);
+    padding: 4px 0;
+  }
+
+  .historyUrl {
+    user-select: text;
+  }
+
+  .historyMissingTab {
+    display: inline-block;
+    border: 1px solid var(--warn);
+    border-radius: 2px;
+    margin-top: 2px;
+    padding: 0 3px;
+  }
+
+  .historySelect {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .historyVersionList {
+    padding-left: 20px;
+  }
+
+  .historyActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  button {
+    background: var(--main-bg);
+    color: var(--main-text);
+    border: 1px solid var(--button);
+    border-radius: 2px;
+    padding: 4px 6px;
+    cursor: pointer;
+  }
+
+  button[aria-expanded] {
+    margin-top: 4px;
+  }
+
+  button[aria-expanded]::before {
+    content: "▸";
+    margin-right: 5px;
+  }
+
+  button[aria-expanded="true"]::before {
+    content: "▾";
+  }
+
+  button:not(:disabled):hover,
+  button:focus,
+  input:focus {
+    outline: 1px solid var(--highlight);
+  }
+
+  button:disabled {
+    color: var(--sub-text);
+    cursor: default;
+  }
+
+  .historyDelete {
+    border-color: var(--confirm);
+  }
+}

@@ -156,6 +156,7 @@ export default class SessionsArea extends Component {
       error,
       sessionsAreaRef,
       openMenu,
+      openSessionHistory,
       trackingSessions
     } = this.props;
     const sortedSessions = getSortedSessions(
@@ -203,6 +204,7 @@ export default class SessionsArea extends Component {
                 removeSession={removeSession}
                 handleSessionSelect={this.handleSessionSelect}
                 openMenu={openMenu}
+                openSessionHistory={openSessionHistory}
                 key={session.id}
               />
             )
