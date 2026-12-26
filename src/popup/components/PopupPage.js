@@ -783,6 +783,7 @@ export default class PopupPage extends Component {
               sessionFilters={historyReview ? null : this.state.sessionFilters}
               isShowSearchBar={this.state.isShowSearchBar}
               openSessionFilters={this.openSessionFilters}
+              clearSessionFilters={() => this.setState({ sessionFilters: null })}
               confirmFilteredDeletion={this.confirmFilteredDeletion}
               exitSessionHistory={this.exitSessionHistory}
               filterValue={this.state.filterValue}

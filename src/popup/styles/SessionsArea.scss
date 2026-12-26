@@ -1,6 +1,10 @@
-.sessionHistoryContent .historyActions.filterActions {
-  justify-content: space-between;
+.sessionHistoryContent .historyActions.searchFilterActions {
+  justify-content: flex-start;
   margin-top: 5px;
+
+  .historyDelete {
+    margin-inline-start: auto;
+  }
 }
 
 .sessionFilters {

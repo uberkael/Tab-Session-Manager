@@ -196,7 +196,8 @@ export default class SessionsArea extends Component {
     this.nextSession = sortedSessions[order < maxOrder ? order + 1 : maxOrder];
     this.prevSession = sortedSessions[order > 0 ? order - 1 : 0];
 
-    const { sessionFilters, openSessionFilters, confirmFilteredDeletion } = this.props;
+    const { sessionFilters, openSessionFilters, clearSessionFilters, confirmFilteredDeletion } =
+      this.props;
     const filtering = sessionFilters || searchWords.join() !== "";
     const shouldShowNoSessionMessage =
       isInitSessions &&
@@ -211,11 +212,22 @@ export default class SessionsArea extends Component {
       <>
         {this.props.isShowSearchBar && !historyReview && (
           <div className="sessionHistoryContent">
-            <div className="historyActions filterActions">
+            <div className="historyActions searchFilterActions">
               <button type="button" onClick={openSessionFilters} aria-haspopup="dialog">
                 {message("sessionFiltersLabel")}
                 {sessionFilters && ` (${Object.keys(sessionFilters).length})`}
               </button>
+              {sessionFilters && (
+                <button
+                  type="button"
+                  onClick={event => {
+                    event.currentTarget.previousElementSibling.focus();
+                    clearSessionFilters();
+                  }}
+                >
+                  {message("clear")}
+                </button>
+              )}
               {sessionFilters && (
                 <button
                   type="button"
