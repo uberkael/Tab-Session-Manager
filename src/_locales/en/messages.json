@@ -324,7 +324,7 @@
     "message": "Apply filters"
   },
   "deleteFilteredLabel": {
-    "message": "Delete ($1)…"
+    "message": "Delete ($1) …"
   },
   "filteredDeleteCountLabel": {
     "message": "All filtered sessions ($1) will be deleted:"

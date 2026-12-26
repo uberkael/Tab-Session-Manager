@@ -342,7 +342,7 @@ export default class PopupPage extends Component {
   };
 
   toggleSearchBar = (isShow = !this.state.isShowSearchBar) => {
-    this.setState({ isShowSearchBar: isShow });
+    this.setState({ isShowSearchBar: isShow, ...(!isShow && { sessionFilters: null }) });
     if (isShow) this.searchBarElement.current?.focus();
     else {
       this.changeSearchWord("");
@@ -765,6 +765,7 @@ export default class PopupPage extends Component {
               toggleAllHistorySelection={this.toggleAllHistorySelection}
               confirmHistoryDeletion={this.confirmHistoryDeletion}
               sessionFilters={historyReview ? null : this.state.sessionFilters}
+              isShowSearchBar={this.state.isShowSearchBar}
               openSessionFilters={this.openSessionFilters}
               confirmFilteredDeletion={this.confirmFilteredDeletion}
               exitSessionHistory={this.exitSessionHistory}

@@ -206,7 +206,7 @@ export default class SessionsArea extends Component {
 
     return (
       <>
-        {!historyReview && (
+        {this.props.isShowSearchBar && !historyReview && (
           <div className="sessionHistoryContent">
             <div className="historyActions filterActions">
               <button type="button" onClick={openSessionFilters} aria-haspopup="dialog">
