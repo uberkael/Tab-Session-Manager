@@ -4,6 +4,7 @@ import browser from "webextension-polyfill";
 import { getSettings } from "src/settings/settings";
 import { sendOpenMessage } from "../actions/controlSessions";
 import SessionItem from "./SessionItem";
+import { matchesSessionFilters } from "../../common/sessionFilters";
 import "../styles/SessionsArea.scss";
 import "../styles/SessionHistoryModalContent.scss";
 
@@ -48,17 +49,12 @@ export const getSortedSessions = (
   sortValue,
   filterValue,
   searchWords,
-  searchedSessionIds
+  searchedSessionIds,
+  sessionFilters
 ) => {
-  let sortedSessions = sessions.map(session => ({
-    id: session.id,
-    date: session.date,
-    name: session.name,
-    tag: session.tag,
-    tabsNumber: session.tabsNumber
-  }));
-  sortedSessions = sortedSessions.filter(
+  const sortedSessions = sessions.filter(
     session =>
+      (!sessionFilters || matchesSessionFilters(session, sessionFilters)) &&
       matchesFilter(session.tag, filterValue) &&
       matchesSearch(searchWords, session.id, searchedSessionIds)
   );
@@ -107,10 +103,10 @@ export default class SessionsArea extends Component {
     const { selectSession, optionsAreaRef, saveAreaRef, selectedSessionId } = this.props;
 
     if (e.key === "ArrowUp") {
-      selectSession(this.prevSession.id);
+      if (this.prevSession) selectSession(this.prevSession.id);
       e.preventDefault();
     } else if (e.key === "ArrowDown") {
-      selectSession(this.nextSession.id);
+      if (this.nextSession) selectSession(this.nextSession.id);
       e.preventDefault();
     } else if (e.key === "Tab" && e.shiftKey) {
       optionsAreaRef.focus();
@@ -126,11 +122,12 @@ export default class SessionsArea extends Component {
     }
   };
 
-  componentDidUpdate() {
+  componentDidUpdate(prevProps) {
     const { filterValue, sortValue, searchWords, isInitSessions } = this.props;
     const { prevFilterValue, prevSortValue, prevSearchWords } = this;
 
     if (
+      prevProps.sessionFilters !== this.props.sessionFilters ||
       filterValue !== prevFilterValue ||
       sortValue !== prevSortValue ||
       searchWords.join() !== prevSearchWords.join()
@@ -174,7 +171,8 @@ export default class SessionsArea extends Component {
       sortValue,
       filterValue,
       searchWords,
-      searchedSessionIds
+      searchedSessionIds,
+      this.props.sessionFilters
     );
 
     if (historyReview?.only) {
@@ -195,17 +193,39 @@ export default class SessionsArea extends Component {
     this.nextSession = sortedSessions[order < maxOrder ? order + 1 : maxOrder];
     this.prevSession = sortedSessions[order > 0 ? order - 1 : 0];
 
+    const { sessionFilters, openSessionFilters, confirmFilteredDeletion } = this.props;
+    const filtering = sessionFilters || searchWords.join() !== "";
     const shouldShowNoSessionMessage =
       isInitSessions &&
       sortedSessions.length === 0 &&
       filterValue == "_displayAll" &&
-      searchWords.join() === "" &&
+      !filtering &&
       !error.isError;
     const shouldShowNoResultMessage =
-      isInitSessions && sortedSessions.length === 0 && searchWords.join() !== "" && !error.isError;
+      isInitSessions && sortedSessions.length === 0 && filtering && !error.isError;
 
     return (
       <>
+        {this.props.isShowSearchBar && !historyReview && (
+          <div className="sessionHistoryContent">
+            <div className="historyActions filterActions">
+              <button type="button" onClick={openSessionFilters} aria-haspopup="dialog">
+                {message("sessionFiltersLabel")}
+                {sessionFilters && ` (${Object.keys(sessionFilters).length})`}
+              </button>
+              {sessionFilters && (
+                <button
+                  type="button"
+                  className="historyDelete"
+                  disabled={!isInitSessions || !sortedSessions.length || error.isError}
+                  onClick={() => confirmFilteredDeletion(sortedSessions)}
+                >
+                  {message("deleteFilteredLabel", [String(sortedSessions.length)])}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <div
           id="sessionsArea"
           className="scrollbar"

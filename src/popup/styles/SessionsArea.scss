@@ -1,3 +1,49 @@
+.sessionHistoryContent .historyActions.filterActions {
+  justify-content: space-between;
+  margin-top: 5px;
+}
+
+.sessionFilters {
+  fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 10px 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  legend {
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+
+  label {
+    color: var(--sub-text);
+  }
+
+  input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 3px;
+    padding: 5px;
+    border: 1px solid var(--button);
+    border-radius: 2px;
+    background: var(--main-bg);
+    color: var(--main-text);
+  }
+
+  button:first-child {
+    margin-right: auto;
+  }
+
+  button[type="submit"] {
+    border-color: var(--highlight);
+  }
+}
+
 #sessionsArea {
   margin: 10px 0px;
   position: relative;

@@ -246,7 +246,7 @@ export default {
       transaction.onabort = () => reject(transaction.error);
     }),
 
-  deleteHistorySnapshots: (snapshots, serialize) =>
+  deleteSnapshots: (snapshots, matches, keepId) =>
     new Promise((resolve, reject) => {
       const transaction = DB.transaction("sessions", "readwrite");
       const store = transaction.objectStore("sessions");
@@ -263,17 +263,17 @@ export default {
       // Compare inside an active IDB callback; waiting for a digest here
       // would let the browser commit the transaction before we queue writes.
       function compare(index) {
-        const { id, serialized } = snapshots[index];
+        const { id } = snapshots[index];
         const request = store.get(id);
         request.onsuccess = () => {
           try {
             const record = request.result;
-            if (!record || serialize(record) !== serialized) {
+            if (!record || !matches(record, snapshots[index])) {
               stale = true;
               transaction.abort();
               return;
             }
-            if (index > 0) records.push(record);
+            if (id !== keepId) records.push(record);
             if (index + 1 < snapshots.length) compare(index + 1);
             else for (const reviewed of records) store.delete(reviewed.id);
           } catch (error) {

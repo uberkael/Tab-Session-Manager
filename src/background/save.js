@@ -152,6 +152,17 @@ export async function notifySessionRemoved(id, isSendResponce = true) {
   } finally {
     if (isSendResponce) await sendMessage("deleteSession", { id: id });
   }
+  await notifySessionRemoved(id, isSendResponce).catch(e => {
+    log.error(logDir, "notifySessionRemoved()", e);
+  });
+}
+
+export async function notifySessionRemoved(id, isSendResponce = true) {
+  try {
+    await pushRemovedQueue(id);
+  } finally {
+    if (isSendResponce) await sendMessage("deleteSession", { id: id });
+  }
 }
 
 export async function updateSession(

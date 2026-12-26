@@ -299,6 +299,36 @@
   "sessionHistoryDeleteSelectedLabel": {
     "message": "Delete Selected…"
   },
+  "sessionFiltersLabel": {
+    "message": "Filters"
+  },
+  "savedDateLabel": {
+    "message": "Date saved"
+  },
+  "filterMinLabel": {
+    "message": "Minimum"
+  },
+  "filterMaxLabel": {
+    "message": "Maximum"
+  },
+  "filterFromLabel": {
+    "message": "From"
+  },
+  "filterToLabel": {
+    "message": "To"
+  },
+  "invalidRangeLabel": {
+    "message": "The upper limit cannot be lower than the lower limit."
+  },
+  "applyFiltersLabel": {
+    "message": "Apply filters"
+  },
+  "deleteFilteredLabel": {
+    "message": "Delete ($1) …"
+  },
+  "filteredDeleteCountLabel": {
+    "message": "All filtered sessions ($1) will be deleted:"
+  },
   "sessionHistoryConfirmLabel": {
     "message": "Confirm deletion"
   },
@@ -312,7 +342,7 @@
     "message": "Back to review"
   },
   "sessionHistoryDeletingLabel": {
-    "message": "Deleting selected versions…"
+    "message": "Deleting selected sessions…"
   },
   "sessionHistoryStaleLabel": {
     "message": "The reviewed saves changed. No sessions were deleted. Review the refreshed results before trying again."
@@ -324,10 +354,10 @@
     "message": "Could not confirm the deletion result. Check the session list before trying again."
   },
   "sessionHistoryDeletedLabel": {
-    "message": "Versions deleted: $1."
+    "message": "Sessions deleted: $1."
   },
   "sessionHistorySyncFailedLabel": {
-    "message": "Cloud deletion could not be queued for $1 of these versions. Their synced copies may remain."
+    "message": "Cloud deletion could not be queued for $1 of these sessions. Their synced copies may remain."
   },
   "registerTrackingLabel": {
     "message": "Track window changes"
