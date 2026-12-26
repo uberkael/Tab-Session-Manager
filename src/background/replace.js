@@ -7,25 +7,22 @@ import { getWebPlaceholderTarget } from "../common/replacedTabUrl.js";
 const logDir = "background/replace";
 const pendingTabs = new Set();
 
+const indexPage = browser.runtime.getURL("replaced/index.html");
+const legacyPage = browser.runtime.getURL("replaced/replaced.html");
+
 function isOwnPlaceholder(url = "") {
   const end = url.indexOf("?");
-  const pageUrl = end === -1 ? url : url.slice(0, end);
-  return (
-    pageUrl === browser.runtime.getURL("replaced/index.html") ||
-    pageUrl === browser.runtime.getURL("replaced/replaced.html")
-  );
+  const page = end === -1 ? url : url.slice(0, end);
+  return page === indexPage || page === legacyPage;
+}
+
+function placeholderParams(url) {
+  return Object.fromEntries(new URLSearchParams(url.slice(url.indexOf("?") + 1)));
 }
 
 export function returnReplaceParameter(url = "") {
-  const parameter = { isReplaced: isOwnPlaceholder(url) };
-
-  if (parameter.isReplaced) {
-    let paras = (url.split("?")[1] || "").split("&");
-    for (let p of paras) {
-      parameter[p.split("=")[0]] = decodeURIComponent(p.split("=")[1]);
-    }
-  }
-  return parameter;
+  if (!isOwnPlaceholder(url)) return { isReplaced: false };
+  return { ...placeholderParams(url), isReplaced: true };
 }
 
 export function returnReplaceURL(state, title, url, favIconUrl) {
@@ -77,20 +74,15 @@ export async function replacePage(windowId = browser.windows.WINDOW_ID_CURRENT, 
     for (let attempt = 0; attempt < 3; attempt++) {
       if (attempt > 0) tab = await browser.tabs.get(tabId);
       const pageUrl = tab.pendingUrl || tab.url;
-      const ownPlaceholder = isOwnPlaceholder(pageUrl);
+      const own = isOwnPlaceholder(pageUrl);
       const shouldOpen = tab.active && tab.status === "complete" && !tab.pendingUrl;
-      if (ownPlaceholder && !shouldOpen) return;
-
-      const parameter = ownPlaceholder ? returnReplaceParameter(pageUrl) : null;
-      const url = ownPlaceholder ? parameter.url : getWebPlaceholderTarget(pageUrl);
+      if (own && !shouldOpen) return;
+      const parameter = own ? placeholderParams(pageUrl) : null;
+      const url = own ? parameter.url : getWebPlaceholderTarget(pageUrl);
       if (!url) return;
 
-      // Native browser restore can reopen a placeholder before its original extension is available.
-      const metadata = ownPlaceholder
-        ? null
-        : new URLSearchParams(pageUrl.slice(pageUrl.indexOf("?") + 1));
-      const title = parameter?.title ?? metadata?.get("title") ?? tab.title;
-      const favIconUrl = parameter?.favIconUrl ?? metadata?.get("favIconUrl") ?? tab.favIconUrl;
+      const { title = tab.title, favIconUrl = tab.favIconUrl } =
+        parameter ?? placeholderParams(pageUrl);
       const updateProperties = {
         url: shouldOpen
           ? url
