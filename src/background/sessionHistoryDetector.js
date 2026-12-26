@@ -3,8 +3,8 @@ import { getPlaceholderTarget } from "../common/replacedTabUrl.js";
 const isInformative = url =>
   !/^(?:about:|chrome(?:-extension)?:\/\/|edge:\/\/|moz-extension:\/\/)/i.test(url);
 
-function addCount(counts, url) {
-  counts.set(url, (counts.get(url) || 0) + 1);
+function addCount(counts, url, amount = 1) {
+  counts.set(url, (counts.get(url) || 0) + amount);
 }
 
 function profile(session) {
@@ -38,6 +38,19 @@ function profile(session) {
   return { session, windows, counts, tabsNumber, informative };
 }
 
+function fingerprint(window) {
+  if (window.fingerprint !== undefined) return window.fingerprint;
+  // Commutative preliminary signature. A match always gets an exact count comparison.
+  let sum = 0;
+  for (const [url, count] of window.counts) {
+    let hash = 0;
+    for (let i = 0; i < url.length; i++) hash = (Math.imul(hash, 31) + url.charCodeAt(i)) | 0;
+    sum = (sum + Math.imul(hash, count)) | 0;
+  }
+  window.fingerprint = sum;
+  return sum;
+}
+
 function sameContents(a, b) {
   if (a.counts.size !== b.counts.size) return false;
   for (const [url, count] of a.counts) {
@@ -51,18 +64,27 @@ function matchWindows(older, newer) {
   for (const window of newer.windows) {
     const size = window.tabs.length;
     if (!size || !window.complete) continue;
-    if (!bySize.has(size)) bySize.set(size, []);
-    bySize.get(size).push(window);
+    if (!bySize.has(size)) bySize.set(size, { windows: [] });
+    bySize.get(size).windows.push(window);
   }
 
   const matches = new Set();
   const matchedUrls = new Set();
   let matchedInformative = 0;
   for (const window of older.windows) {
-    const peers = bySize.get(window.tabs.length);
-    if (!window.complete || !peers) continue;
-    const match = peers.findIndex(peer => sameContents(window, peer));
-    if (match === -1) continue;
+    const bucket = bySize.get(window.tabs.length);
+    if (!window.complete || !bucket) continue;
+    if (!bucket.signatures) {
+      bucket.signatures = new Map();
+      for (const peer of bucket.windows) {
+        const signature = fingerprint(peer);
+        if (!bucket.signatures.has(signature)) bucket.signatures.set(signature, []);
+        bucket.signatures.get(signature).push(peer);
+      }
+    }
+    const peers = bucket.signatures.get(fingerprint(window));
+    const match = peers?.findIndex(peer => sameContents(window, peer));
+    if (match === undefined || match === -1) continue;
     // Each newer window can support at most one older window.
     peers[match] = peers[peers.length - 1];
     peers.pop();
