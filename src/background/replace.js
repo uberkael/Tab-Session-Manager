@@ -30,38 +30,17 @@ export function returnReplaceParameter(url = "") {
 
 export function returnReplaceURL(state, title, url, favIconUrl) {
   const theme = getSettings("theme");
+  const reader = url.startsWith("about:reader?url=");
+  const target = reader ? url.slice(17) : encodeURIComponent(url);
 
-  let retUrl =
-    "replaced/index.html" +
-    "?state=" +
-    encodeURIComponent(state) +
-    "&title=" +
-    encodeURIComponent(title) +
-    "&url=" +
-    encodeURIComponent(url) +
-    "&favIconUrl=" +
-    encodeURIComponent(favIconUrl) +
-    "&theme=" +
-    theme;
-
-  //Reader mode
-  if (url.startsWith("about:reader?url=")) {
-    retUrl =
-      "replaced/index.html" +
-      "?state=" +
-      encodeURIComponent(state) +
-      "&title=" +
-      encodeURIComponent(title) +
-      "&url=" +
-      url.slice(17) +
-      "&favIconUrl=" +
-      encodeURIComponent(favIconUrl) +
-      "&openInReaderMode=true" +
-      "&theme=" +
-      theme;
-  }
-
-  return retUrl;
+  return (
+    `replaced/index.html?state=${encodeURIComponent(state)}` +
+    `&title=${encodeURIComponent(title)}` +
+    `&url=${target}` +
+    `&favIconUrl=${encodeURIComponent(favIconUrl)}` +
+    (reader ? "&openInReaderMode=true" : "") +
+    `&theme=${theme}`
+  );
 }
 
 export function isForeignPlaceholder(tab) {
