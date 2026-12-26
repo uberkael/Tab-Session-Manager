@@ -16,7 +16,7 @@ function formatDate(value) {
     .join("-");
 }
 
-export default function SessionFilters({ filters, apply, close }) {
+export default function SessionFilters({ filters, apply, close, labels }) {
   const submit = event => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -47,7 +47,7 @@ export default function SessionFilters({ filters, apply, close }) {
                 const value = filters?.[field]?.[index];
                 return (
                   <label key={key}>
-                    {message(key)}
+                    {labels ? message(key) : message(key)}
                     <input
                       name={field + index}
                       type={date ? "date" : "number"}
