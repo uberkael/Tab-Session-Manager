@@ -23,6 +23,7 @@ import Header from "./Header";
 import OptionsArea from "./OptionsArea";
 import SessionsArea, { getSortedSessions } from "./SessionsArea";
 import SessionFilters from "./SessionFilters";
+import SessionFiltersConfirm from "./SessionFiltersConfirm";
 import SessionDetailsArea from "./SessionDetailsArea";
 import Notification from "./Notification";
 import SaveArea from "./SaveArea";

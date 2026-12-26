@@ -40,7 +40,8 @@ import { updateLogLevel, overWriteLogLevel } from "../common/log";
 import { getsearchInfo } from "./search";
 import { recordChange, undo, redo, updateUndoStatus } from "./undo";
 import { compressAllSessions } from "./compressAllSessions";
-import { findSessionHistory, deleteSessionHistory, deleteFilteredSessions } from "./sessionHistory";
+import { findSessionHistory, deleteSessionHistory } from "./sessionHistory";
+import { deleteFilteredSessions } from "./sessionFilters";
 import { startTracking, endTrackingByWindowDelete, updateTrackingStatus } from "./track";
 
 const logDir = "background/background";
