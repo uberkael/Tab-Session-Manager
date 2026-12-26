@@ -94,7 +94,7 @@ function VersionList({ sessions, uncertainIds }) {
   );
 }
 
-export function SessionHistoryInspection({ review, retry }) {
+export function SessionHistoryInspection({ review, retry, restart }) {
   const card = review.cards.get(review.focusedId);
   const statusLabel = {
     loading: "sessionHistoryLoadingLabel",
@@ -126,9 +126,7 @@ export function SessionHistoryInspection({ review, retry }) {
                 {
                   reference: "sessionHistoryReferenceLabel",
                   earlier: "sessionHistoryEarlierLabel",
-                  uncertain: card.reason === "partial"
-                    ? "sessionHistoryUncertainLabel"
-                    : "sessionHistoryAmbiguityLabel"
+                  uncertain: "sessionHistoryUncertainLabel"
                 }[card.role]
               )}
             </div>
@@ -146,6 +144,11 @@ export function SessionHistoryInspection({ review, retry }) {
             )}
             {card.evidence && (
               <LinkEvidence evidence={card.evidence} session={card.session} newer={card.newer} />
+            )}
+            {card.canRestart && (
+              <button type="button" className="historyRetry" onClick={() => restart(card.session.id)}>
+                {message("sessionHistoryRestartFromVersionLabel")}
+              </button>
             )}
           </section>
           {card.session.windows.length > 0 && (

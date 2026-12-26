@@ -31,10 +31,7 @@ const firefoxPlaceholder = url =>
 async function search(reference, candidates) {
   const { createHistorySearch } = await detector;
   const search = createHistorySearch(reference);
-  for (const candidate of candidates) {
-    if (search.stopped) break;
-    search.consider(candidate);
-  }
+  for (const candidate of candidates) search.consider(candidate);
   return search.finish();
 }
 
@@ -52,6 +49,31 @@ test("400 retained distinct URLs link a 500 → 1400 expansion", async () => {
     entries[0].session.windows[0].tabs.filter(tab => tab.missing).map(tab => tab.url),
     urls(0, 100)
   );
+});
+
+test("preserving 400 of 500 older URLs can link an expansion to 1800", async () => {
+  const older = session("old", 1, [urls(0, 500)]);
+  const newer = session("new", 2, [urls(100, 1800)]);
+  const { entries } = await search(newer, [older]);
+  assert.deepEqual(entries.map(({ session }) => session.id), ["old"]);
+  assert.equal(entries[0].evidence.sharedDistinct, 400);
+});
+
+test("rejects 177 shared URLs out of 950 and keeps searching for a true link", async () => {
+  const shared = [...urls(0, 177), ...urls(0, 18)];
+  const unrelatedTabs = [...shared, ...urls(0, 773, "other"), ...urls(0, 55, "other")];
+  const falseMatch = session(
+    "unrelated",
+    2,
+    Array.from({ length: 9 }, (_, i) => unrelatedTabs.slice(i * 114, (i + 1) * 114))
+  );
+  const referenceTabs = [...shared, ...urls(0, 434, "reference")];
+  const reference = session("reference", 3, [referenceTabs]);
+  const earlier = session("earlier", 1, [referenceTabs]);
+  const { entries, uncertain } = await search(reference, [falseMatch, earlier]);
+
+  assert.deepEqual(entries.map(({ session }) => session.id), ["earlier"]);
+  assert.deepEqual(uncertain, []);
 });
 
 test("window previews prefer saved names and useful tab labels over browser pages", async () => {
@@ -92,7 +114,7 @@ test("follows intermediate versions through growth, shrinkage and interleaved hi
   const b1 = session("B1", 4, [urls(0, 160, "b")]);
   const a2 = session("A2", 5, [[...urls(100, 150), ...urls(300, 20)]]);
   const a3 = session("A3", 6, [[...urls(100, 30), ...urls(0, 160, "c")]]);
-  const { entries, pairsCompared, ambiguity } = await search(a2, [b1, a1, b0, a0]);
+  const { entries, pairsCompared, uncertain } = await search(a2, [b1, a1, b0, a0]);
   assert.deepEqual(
     entries.map(({ session, evidence }) => [session.id, evidence.sharedDistinct]),
     [
@@ -101,7 +123,7 @@ test("follows intermediate versions through growth, shrinkage and interleaved hi
     ]
   );
   assert.equal(pairsCompared, 4);
-  assert.equal(ambiguity, null);
+  assert.deepEqual(uncertain, []);
   assert.deepEqual((await search(a2, [a0])).entries, []);
   assert.deepEqual((await search(a3, [a2])).entries, []);
 });
@@ -110,27 +132,28 @@ test("does not promote a whole window included in a broader unrelated capture", 
   const old = session("single", 2, [urls(0, 100)]);
   const current = session("global", 3, [urls(0, 80, "other"), urls(0, 100).reverse()]);
   const nextCandidate = session("older", 1, [urls(0, 30)]);
-  const { entries, ambiguity, pairsCompared } = await search(current, [old, nextCandidate]);
+  const { entries, uncertain, pairsCompared } = await search(current, [old, nextCandidate]);
   assert.deepEqual(entries, []);
-  assert.equal(ambiguity.session.id, "single");
-  assert.equal(ambiguity.reason, "inclusion");
-  assert.equal(ambiguity.evidence.exactWindows, 1);
-  assert.equal(pairsCompared, 1);
+  assert.equal(uncertain[0].session.id, "single");
+  assert.equal(uncertain[0].reason, "inclusion");
+  assert.equal(uncertain[0].evidence.exactWindows, 1);
+  assert.equal(pairsCompared, 2);
 
   const otherGlobal = session("other global", 2, [urls(0, 100), urls(0, 250, "unrelated")]);
   const result = await search(current, [otherGlobal]);
   assert.deepEqual(result.entries, []);
-  assert.equal(result.ambiguity.reason, "inclusion");
+  assert.equal(result.uncertain[0].reason, "inclusion");
 });
 
-test("does not skip a marginal recent overlap to pick an older exact match", async () => {
+test("keeps a marginal save separate and accepts an older exact match", async () => {
   const current = session("current", 3, [urls(0, 40)]);
   const marginal = session("marginal", 2, [[...urls(0, 12), ...urls(0, 8, "other")]]);
   const exact = session("exact", 1, [urls(0, 40)]);
-  const { entries, ambiguity } = await search(current, [marginal, exact]);
-  assert.deepEqual(entries, []);
-  assert.equal(ambiguity.reason, "weakOverlap");
-  assert.equal(ambiguity.session.id, "marginal");
+  const { entries, uncertain } = await search(current, [marginal, exact]);
+  assert.deepEqual(entries.map(({ session }) => session.id), ["exact"]);
+  assert.equal(uncertain[0].reason, "weakOverlap");
+  assert.equal(uncertain[0].session.id, "marginal");
+  assert.equal(uncertain[0].newerId, "current");
 });
 
 test("continues past tiny partial saves and links the next large version", async () => {
@@ -138,37 +161,40 @@ test("continues past tiny partial saves and links the next large version", async
   const subset = session("subset", 4, [urls(0, 12), urls(1000, 10)]);
   const previous = session("previous", 3, [urls(0, 1000), urls(1000, 854)]);
   const earlier = session("earlier", 2, [urls(0, 1000), urls(1000, 535)]);
-  const { entries, partials, ambiguity, pairsCompared } = await search(current, [
+  const { entries, uncertain, pairsCompared } = await search(current, [
     subset,
     previous,
     earlier
   ]);
 
   assert.deepEqual(entries.map(({ session }) => session.id), ["previous", "earlier"]);
-  assert.deepEqual(partials.map(({ session, newerId }) => [session.id, newerId]), [
+  assert.deepEqual(uncertain.map(({ session, newerId }) => [session.id, newerId]), [
     ["subset", "current"]
   ]);
-  assert.equal(ambiguity, null);
   assert.equal(pairsCompared, 3);
 
   const unrelated = session("other", 1, [urls(0, 1900, "other")]);
   const fallback = await search(current, [subset, unrelated]);
-  assert.equal(fallback.ambiguity, null);
-  assert.equal(fallback.partials[0].session.id, subset.id);
+  assert.deepEqual(fallback.entries, []);
+  assert.equal(fallback.uncertain[0].session.id, subset.id);
   assert.equal(fallback.pairsCompared, 2);
 });
 
-test("defers intact tiny subsets but still stops at a later substantial ambiguity", async () => {
+test("keeps multiple kinds of doubtful saves without breaking the chain", async () => {
   const current = session("current", 4, [urls(0, 22), urls(22, 400)]);
   const subset = session("subset", 3, [urls(0, 22)]);
   const uncertain = session("uncertain", 2, [urls(0, 22), urls(0, 48, "other")]);
   const older = session("older", 1, [urls(0, 22), urls(22, 400)]);
   const result = await search(current, [subset, uncertain, older]);
-  assert.deepEqual(result.entries, []);
-  assert.equal(result.ambiguity.session.id, uncertain.id);
-  assert.equal(result.ambiguity.reason, "inclusion");
-  assert.deepEqual(result.partials.map(({ session }) => session.id), [subset.id]);
-  assert.equal(result.pairsCompared, 2);
+  assert.deepEqual(result.entries.map(({ session }) => session.id), ["older"]);
+  assert.deepEqual(
+    result.uncertain.map(({ session, reason, newerId }) => [session.id, reason, newerId]),
+    [
+      [subset.id, "partial", current.id],
+      [uncertain.id, "inclusion", current.id]
+    ]
+  );
+  assert.equal(result.pairsCompared, 3);
 });
 
 test("consecutive partial restores do not displace the last full version", async () => {
@@ -177,17 +203,16 @@ test("consecutive partial restores do not displace the last full version", async
     return session(`A${5 - i}`, 7 - i, [urls(start, count)]);
   });
   const [reference, ...candidates] = versions;
-  const { entries, partials, ambiguity } = await search(reference, candidates);
+  const { entries, uncertain } = await search(reference, candidates);
   assert.deepEqual(entries.map(({ session }) => session.id), ["A4", "A3", "A0", "A-1"]);
   assert.deepEqual(
-    partials.map(({ session, newerId }) => [session.id, newerId]),
+    uncertain.map(({ session, newerId }) => [session.id, newerId]),
     [
       ["A2", "A3"],
       ["A1", "A3"]
     ]
   );
   assert.equal(entries[2].evidence.sharedDistinct, 700);
-  assert.equal(ambiguity, null);
 });
 
 test("window splits, new browser IDs, old dates and placeholder URLs do not hide continuity", async () => {
@@ -217,11 +242,11 @@ test("links identical windows across plain saves and deferred tabs from Chrome a
   const chrome = session("chrome", 2, windows.map(tabs => tabs.map(chromiumPlaceholder)));
   const firefox = session("firefox", 3, windows.map(tabs => tabs.map(firefoxPlaceholder)));
 
-  const { entries, ambiguity, reference } = await search(firefox, [chrome, plain]);
+  const { entries, uncertain, reference } = await search(firefox, [chrome, plain]);
   assert.deepEqual(entries.map(({ session }) => session.id), ["chrome", "plain"]);
   assert.deepEqual(entries.map(({ evidence }) => evidence.exactWindows), [2, 2]);
   assert.equal(reference.windows[0].tabs[0].url, page);
-  assert.equal(ambiguity, null);
+  assert.deepEqual(uncertain, []);
 });
 
 test("does not interpret ordinary pages or malformed placeholders as original URLs", async () => {
@@ -261,9 +286,9 @@ test("repeated URLs and built-in tabs do not manufacture a strong link", async (
   const tabs = [...repeated, "about:blank", "chrome://newtab/", "about:newtab"];
   const old = session("old", 1, [tabs]);
   const current = session("new", 2, [tabs]);
-  const { entries, ambiguity } = await search(current, [old]);
+  const { entries, uncertain } = await search(current, [old]);
   assert.deepEqual(entries, []);
-  assert.equal(ambiguity, null);
+  assert.deepEqual(uncertain, []);
 });
 
 test("checks actual URL counts when windows have matching fingerprints", async () => {

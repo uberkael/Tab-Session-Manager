@@ -260,8 +260,8 @@
   "sessionHistoryMissingTabLabel": {
     "message": "Not in the next newer version"
   },
-  "sessionHistoryAmbiguityLabel": {
-    "message": "Search stopped at an uncertain match"
+  "sessionHistoryRestartFromVersionLabel": {
+    "message": "Start a new search from this version"
   },
   "sessionHistoryInclusionLabel": {
     "message": "The overlap may come from one version being included in a broader save rather than from the same session continuing."

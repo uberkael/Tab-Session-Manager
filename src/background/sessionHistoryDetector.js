@@ -146,8 +146,11 @@ function compare(older, newer) {
   } else if (isolatedWindows && matchedDistinct === sharedDistinct && largerCoverage <= 0.75) {
     result.reason = "inclusion";
   } else if (
-    // A large retained core stands on its own. Smaller cores need coverage or intact structure.
-    informative >= 80 ||
+    // A large core can link an expansion if it retains more than it loses
+    // from the older save, or if most of the overlap survives in intact windows.
+    (informative >= 80 &&
+      (informative > older.informative - informative ||
+        (matches.size > 1 && matchedInformative > informative - matchedInformative))) ||
     (informative >= 15 && smallerCoverage >= 0.65 && largerCoverage >= 0.35) ||
     (informative >= 5 &&
       matches.size > 0 &&
@@ -234,14 +237,12 @@ export function createHistorySearch(reference) {
   const referenceSummary = summarize(current);
   const reviewedRecords = new Map([[reference.id, reference]]);
   const entries = [];
-  const partials = [];
-  let ambiguity = null;
+  const uncertain = [];
   let pairsCompared = 0;
 
   return {
     consider(candidate) {
       if (
-        ambiguity ||
         !(candidate.date < current.session.date) ||
         candidate.tag?.includes("temp") ||
         reviewedRecords.has(candidate.id)
@@ -256,23 +257,22 @@ export function createHistorySearch(reference) {
         current = older;
       } else if (reason) {
         reviewedRecords.set(candidate.id, candidate);
-        const entry = { session: summarize(older, current, matches), evidence, reason };
-        if (reason === "partial") partials.push({ ...entry, newerId: current.session.id });
-        else ambiguity = entry;
+        uncertain.push({
+          session: summarize(older, current, matches),
+          evidence,
+          reason,
+          newerId: current.session.id
+        });
       }
     },
     finish() {
       return {
         reference: referenceSummary,
         entries,
-        partials,
-        ambiguity,
+        uncertain,
         pairsCompared,
         reviewedRecords
       };
-    },
-    get stopped() {
-      return ambiguity !== null;
     }
   };
 }

@@ -47,7 +47,7 @@ export async function findSessionHistory(id) {
     candidate => {
       recordsRead++;
       search.consider(candidate);
-      return !search.stopped;
+      return true;
     }
   );
 
@@ -55,19 +55,17 @@ export async function findSessionHistory(id) {
     return {
       reference: null,
       entries: [],
-      partials: [],
-      ambiguity: null,
+      uncertain: [],
       metrics: { recordsRead, pairsCompared: 0, elapsedMs: performance.now() - started }
     };
   }
 
-  const { reference, entries, partials, ambiguity, pairsCompared, reviewedRecords } = search.finish();
+  const { reference, entries, uncertain, pairsCompared, reviewedRecords } = search.finish();
   const reviewed = [
     reference,
     ...entries.map(entry => entry.session),
-    ...partials.map(entry => entry.session)
+    ...uncertain.map(entry => entry.session)
   ];
-  if (ambiguity) reviewed.push(ambiguity.session);
   await Promise.all(
     reviewed.map(async session => {
       session.revision = await revisionOf(serialize(reviewedRecords.get(session.id)));
@@ -76,8 +74,7 @@ export async function findSessionHistory(id) {
   return {
     reference,
     entries,
-    partials,
-    ambiguity,
+    uncertain,
     metrics: { recordsRead, pairsCompared, elapsedMs: performance.now() - started }
   };
 }

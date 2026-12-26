@@ -260,8 +260,8 @@
   "sessionHistoryMissingTabLabel": {
     "message": "No está en la siguiente versión más reciente"
   },
-  "sessionHistoryAmbiguityLabel": {
-    "message": "La búsqueda se detuvo ante una coincidencia dudosa"
+  "sessionHistoryRestartFromVersionLabel": {
+    "message": "Iniciar otra búsqueda desde esta versión"
   },
   "sessionHistoryInclusionLabel": {
     "message": "La coincidencia podría deberse a que una versión está incluida en un guardado más amplio, no a que sean versiones de la misma sesión."

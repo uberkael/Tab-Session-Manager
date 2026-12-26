@@ -563,13 +563,14 @@ export default class PopupPage extends Component {
     this.searchSessionHistory(sessionId);
   };
 
-  searchSessionHistory = async (sessionId, stale = false) => {
+  searchSessionHistory = async (sessionId, { stale = false, manual = false } = {}) => {
     const request = {};
     this.historyRequest = request;
     this.setState(({ historyReview }) => ({
       historyReview: {
         sessionId,
         stale,
+        manual,
         status: "loading",
         focusedId: sessionId,
         only: historyReview?.only ?? false,
@@ -588,27 +589,24 @@ export default class PopupPage extends Component {
       this.updateHistoryReview({ status: history ? "unavailable" : "failed" });
       return;
     }
-    const { reference, entries, partials, ambiguity } = history;
+    const { reference, entries, uncertain } = history;
     const cards = new Map([[reference.id, { role: "reference", session: reference }]]);
     const selected = new Set();
     let newer = reference;
     for (const entry of entries) {
       cards.set(entry.session.id, { ...entry, role: "earlier", newer });
-      selected.add(entry.session.id);
+      if (!manual) selected.add(entry.session.id);
       newer = entry.session;
     }
     const uncertainIds = new Set();
-    for (const partial of partials) {
-      cards.set(partial.session.id, {
-        ...partial,
+    for (const entry of uncertain) {
+      cards.set(entry.session.id, {
+        ...entry,
         role: "uncertain",
-        newer: cards.get(partial.newerId).session
+        newer: cards.get(entry.newerId).session,
+        canRestart: entry.newerId === newer.id
       });
-      uncertainIds.add(partial.session.id);
-    }
-    if (ambiguity) {
-      cards.set(ambiguity.session.id, { ...ambiguity, role: "uncertain", newer });
-      uncertainIds.add(ambiguity.session.id);
+      uncertainIds.add(entry.session.id);
     }
     this.updateHistoryReview({
       status: "ready",
@@ -624,9 +622,11 @@ export default class PopupPage extends Component {
   };
 
   retrySessionHistory = () => {
-    const { sessionId, stale } = this.state.historyReview;
-    this.searchSessionHistory(sessionId, stale);
+    const { sessionId, stale, manual } = this.state.historyReview;
+    this.searchSessionHistory(sessionId, { stale, manual });
   };
+
+  restartSessionHistory = sessionId => this.searchSessionHistory(sessionId, { manual: true });
 
   exitSessionHistory = () => {
     this.historyRequest = null;
@@ -717,7 +717,10 @@ export default class PopupPage extends Component {
       switch (result?.status) {
         case "stale":
           this.closeModal();
-          this.searchSessionHistory(reference.id, true);
+          this.searchSessionHistory(reference.id, {
+            stale: true,
+            manual: this.state.historyReview.manual
+          });
           break;
         case "deleted":
           this.setState({ historyReview: null });
@@ -809,7 +812,11 @@ export default class PopupPage extends Component {
           </div>
           <div className="column">
             {historyReview ? (
-              <SessionHistoryInspection review={historyReview} retry={this.retrySessionHistory} />
+              <SessionHistoryInspection
+                review={historyReview}
+                retry={this.retrySessionHistory}
+                restart={this.restartSessionHistory}
+              />
             ) : (
               <SessionDetailsArea
                 session={this.state.selectedSession}
