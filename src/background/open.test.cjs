@@ -88,10 +88,10 @@ async function loadOpen(settings = {}) {
       getSettings: key => ({ ifSupportTst: false, tstDelay: 0, ...settings })[key] ?? false
     },
     "./replace.js": {
-      returnReplaceURL: (state, title, url) => {
-        assert.equal(state, "open_faild");
-        return fallbackUrl(url);
-      },
+      returnReplaceURL: (state, title, url) =>
+        state === "redirect"
+          ? `replaced/index.html?state=redirect&url=${encodeURIComponent(url)}`
+          : fallbackUrl(url),
       replacePage: async windowId => events.push({ type: "replace", windowId })
     },
     "../common/tabGroups": { isEnabledTabGroups: false, updateTabGroups() {} },
@@ -112,7 +112,14 @@ async function loadOpen(settings = {}) {
     context,
     identifier: filename
   });
-  await module.link(specifier => {
+  await module.link(async specifier => {
+    if (specifier === "../common/replacedTabUrl.js") {
+      const file = path.resolve(__dirname, specifier);
+      return new vm.SourceTextModule(await readFile(file, "utf8"), {
+        context,
+        identifier: file
+      });
+    }
     assert.ok(Object.hasOwn(imports, specifier), `Import inesperado: ${specifier}`);
     const values = imports[specifier];
     return new vm.SyntheticModule(
@@ -149,6 +156,81 @@ async function loadOpen(settings = {}) {
     }
   };
 }
+
+const originalPage = "https://www.google.com/search?q=sds1204&token=a%3A123#images";
+const officialPlaceholder = `chrome-extension://iaiomicjabeggjcfkbimgmglanimpnae/replaced/index.html?state=redirect&title=Google&url=${encodeURIComponent(originalPage)}`;
+const devPlaceholder = officialPlaceholder.replace(
+  "iaiomicjabeggjcfkbimgmglanimpnae",
+  "jojjlpjbkdpdnlgfpabkknnkonhoomip"
+);
+
+for (const ifLazyLoading of [false, true]) {
+  test(`restaura URLs de otra instalación con carga diferida: ${ifLazyLoading}`, async () => {
+    const mock = await loadOpen({ ifLazyLoading });
+    const tabs = [
+      [officialPlaceholder, originalPage],
+      [devPlaceholder, originalPage],
+      [
+        `moz-extension://11111111-2222-4333-8444-555555555555/replaced/replaced.html?state=open_faild&url=${encodeURIComponent(originalPage)}`,
+        originalPage
+      ],
+      ...[
+        ["open_faild", "INE_8HnqjVg", "(507) ¿El capital nos explota o nos hace libres?"],
+        ["redirect", "FSBOeO6vKmI", "[IsLive] BESTie – Love Options"]
+      ].map(([state, id, title]) => {
+        const target = `https://www.youtube.com/watch?v=${id}`;
+        const icon = "https://www.youtube.com/s/desktop/10f48ce7/img/favicon.ico";
+        return [
+          `chrome-extension://iaiomicjabeggjcfkbimgmglanimpnae/replaced/index.html?state=${state}&title=${encodeURIComponent(title)}&url=${encodeURIComponent(target)}&favIconUrl=${encodeURIComponent(icon)}&theme=dark`,
+          target
+        ];
+      })
+    ];
+    const session = makeSession(1, tabs.length);
+    const savedTabs = session.windows["window-0"];
+    tabs.forEach(([url], index) => {
+      savedTabs[`tab-${index + 1}`].url = url;
+    });
+    const opening = mock.openSession(session);
+    await flush();
+    for (const [index, [url, target]] of tabs.entries()) {
+      const expectedUrl = ifLazyLoading
+        ? `replaced/index.html?state=redirect&url=${encodeURIComponent(target)}`
+        : target;
+      assert.equal(mock.pending[0].call.url, expectedUrl);
+      if (index === 0) {
+        await mock.settle(new Error("No se pudo abrir la pestaña"));
+        assert.equal(mock.pending[0].call.url, fallbackUrl(target));
+      }
+      await mock.settle();
+      assert.equal(savedTabs[`tab-${index + 1}`].url, url);
+    }
+    await opening;
+  });
+}
+
+test("no navega al destino de un reemplazo inválido ni a esquemas ajenos a la web", async () => {
+  const mock = await loadOpen();
+  const urls = [
+    officialPlaceholder.replace(/&url=.*/, "&url=%ZZ"),
+    officialPlaceholder.replace(/&url=.*/, ""),
+    officialPlaceholder.replace("state=redirect", "state=other"),
+    officialPlaceholder.replace("/replaced/index.html", "/other/index.html"),
+    officialPlaceholder.replace(/&url=.*/, `&url=${encodeURIComponent("javascript:alert(1)")}`),
+    officialPlaceholder.replace("chrome-extension://", "https://")
+  ];
+  const session = makeSession(1, urls.length);
+  urls.forEach((url, index) => {
+    session.windows["window-0"][`tab-${index + 1}`].url = url;
+  });
+  const opening = mock.openSession(session);
+  await flush();
+  for (const url of urls) {
+    assert.equal(mock.pending[0].call.url, url);
+    await mock.settle();
+  }
+  await opening;
+});
 
 for (const mode of ["openInNewWindow", "addToCurrentWindow", "openInCurrentWindow"]) {
   test(`${mode}: espera 600 tabs ordenados y ventanas secuenciales`, async () => {
