@@ -2,60 +2,57 @@ import browser from "webextension-polyfill";
 import browserInfo from "browser-info";
 import log from "loglevel";
 import { getSettings } from "../settings/settings";
+import { getWebPlaceholderTarget } from "../common/replacedTabUrl.js";
 
 const logDir = "background/replace";
 const pendingTabs = new Set();
 
-export function returnReplaceParameter(url = "") {
-  let parameter = {};
-  const pageUrl = url.split("?")[0];
-  parameter.isReplaced =
-    pageUrl === browser.runtime.getURL("replaced/index.html") ||
-    pageUrl === browser.runtime.getURL("replaced/replaced.html");
+const indexPage = browser.runtime.getURL("replaced/index.html");
+const legacyPage = browser.runtime.getURL("replaced/replaced.html");
 
-  if (parameter.isReplaced) {
-    let paras = (url.split("?")[1] || "").split("&");
-    for (let p of paras) {
-      parameter[p.split("=")[0]] = decodeURIComponent(p.split("=")[1]);
-    }
-  }
-  return parameter;
+function isOwnPlaceholder(url = "") {
+  const end = url.indexOf("?");
+  const page = end === -1 ? url : url.slice(0, end);
+  return page === indexPage || page === legacyPage;
+}
+
+function placeholderParams(url) {
+  return Object.fromEntries(new URLSearchParams(url.slice(url.indexOf("?") + 1)));
+}
+
+export function returnReplaceParameter(url = "") {
+  if (!isOwnPlaceholder(url)) return { isReplaced: false };
+  return { ...placeholderParams(url), isReplaced: true };
 }
 
 export function returnReplaceURL(state, title, url, favIconUrl) {
   const theme = getSettings("theme");
+  const reader = url.startsWith("about:reader?url=");
+  const target = reader ? url.slice(17) : encodeURIComponent(url);
 
-  let retUrl =
-    "replaced/index.html" +
-    "?state=" +
-    encodeURIComponent(state) +
-    "&title=" +
-    encodeURIComponent(title) +
-    "&url=" +
-    encodeURIComponent(url) +
-    "&favIconUrl=" +
-    encodeURIComponent(favIconUrl) +
-    "&theme=" +
-    theme;
+  return (
+    `replaced/index.html?state=${encodeURIComponent(state)}` +
+    `&title=${encodeURIComponent(title)}` +
+    `&url=${target}` +
+    `&favIconUrl=${encodeURIComponent(favIconUrl)}` +
+    (reader ? "&openInReaderMode=true" : "") +
+    `&theme=${theme}`
+  );
+}
 
-  //Reader mode
-  if (url.startsWith("about:reader?url=")) {
-    retUrl =
-      "replaced/index.html" +
-      "?state=" +
-      encodeURIComponent(state) +
-      "&title=" +
-      encodeURIComponent(title) +
-      "&url=" +
-      url.slice(17) +
-      "&favIconUrl=" +
-      encodeURIComponent(favIconUrl) +
-      "&openInReaderMode=true" +
-      "&theme=" +
-      theme;
+export function isForeignPlaceholder(tab) {
+  const url = tab.pendingUrl || tab.url;
+  return !isOwnPlaceholder(url) && Boolean(getWebPlaceholderTarget(url));
+}
+
+export async function replaceRestoredTabs() {
+  try {
+    for (const tab of await browser.tabs.query({})) {
+      if (isForeignPlaceholder(tab)) await replacePage(tab.windowId, tab.id);
+    }
+  } catch (error) {
+    log.warn(logDir, "replaceRestoredTabs()", error);
   }
-
-  return retUrl;
 }
 
 export async function replacePage(windowId = browser.windows.WINDOW_ID_CURRENT, tabId) {
@@ -76,12 +73,22 @@ export async function replacePage(windowId = browser.windows.WINDOW_ID_CURRENT, 
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       if (attempt > 0) tab = await browser.tabs.get(tabId);
-      if (!tab.active || tab.status !== "complete") return;
-      const parameter = returnReplaceParameter(tab.url);
-      if (!parameter.isReplaced || !parameter.url) return;
+      const pageUrl = tab.pendingUrl || tab.url;
+      const own = isOwnPlaceholder(pageUrl);
+      const shouldOpen = tab.active && tab.status === "complete" && !tab.pendingUrl;
+      if (own && !shouldOpen) return;
+      const parameter = own ? placeholderParams(pageUrl) : null;
+      const url = own ? parameter.url : getWebPlaceholderTarget(pageUrl);
+      if (!url) return;
 
+      const { title = tab.title, favIconUrl = tab.favIconUrl } =
+        parameter ?? placeholderParams(pageUrl);
+      const updateProperties = {
+        url: shouldOpen
+          ? url
+          : browser.runtime.getURL(returnReplaceURL("redirect", title, url, favIconUrl))
+      };
       log.info(logDir, "replacePage()", tabId);
-      const updateProperties = { url: parameter.url };
       const bInfo = browserInfo();
       if (bInfo.name == "Firefox" && parseInt(bInfo.version, 10) >= 57) {
         updateProperties.loadReplace = true;
@@ -89,7 +96,7 @@ export async function replacePage(windowId = browser.windows.WINDOW_ID_CURRENT, 
 
       try {
         await browser.tabs.update(tabId, updateProperties);
-        if (parameter.openInReaderMode == "true") toggleReaderMode(tabId);
+        if (parameter?.openInReaderMode == "true") toggleReaderMode(tabId);
         return;
       } catch (error) {
         log.warn(logDir, "replacePage()", tabId, error);
@@ -100,15 +107,10 @@ export async function replacePage(windowId = browser.windows.WINDOW_ID_CURRENT, 
           await new Promise(resolve => setTimeout(resolve, 100));
           continue;
         }
-        if (parameter.state != "open_faild") {
+        if (shouldOpen && parameter?.state != "open_faild") {
           await browser.tabs.update(tabId, {
             ...updateProperties,
-            url: returnReplaceURL(
-              "open_faild",
-              parameter.title,
-              parameter.url,
-              parameter.favIconUrl
-            )
+            url: returnReplaceURL("open_faild", title, url, favIconUrl)
           });
         }
         return;

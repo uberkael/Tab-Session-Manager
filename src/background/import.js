@@ -1,6 +1,7 @@
 import log from "loglevel";
 import Sessions from "./sessions.js";
 import { saveSession } from "./save.js";
+import { getWebPlaceholderTarget } from "../common/replacedTabUrl.js";
 
 const logDir = "background/import";
 
@@ -17,6 +18,10 @@ export default async function importSessions(importedSessions) {
     if (existsSameSession) continue;
 
     importedSession.lastEditedTime = Date.now();
+    for (const window of Object.values(importedSession.windows)) {
+      for (const tab of Object.values(window))
+        tab.url = getWebPlaceholderTarget(tab.url) ?? tab.url;
+    }
     saveSession(importedSession);
   }
 }
