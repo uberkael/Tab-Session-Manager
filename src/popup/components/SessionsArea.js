@@ -5,6 +5,9 @@ import { getSettings } from "src/settings/settings";
 import { sendOpenMessage } from "../actions/controlSessions";
 import SessionItem from "./SessionItem";
 import "../styles/SessionsArea.scss";
+import "../styles/SessionHistoryModalContent.scss";
+
+const message = (key, substitutions) => browser.i18n.getMessage(key, substitutions);
 
 const matchesFilter = (tags, filterValue) => {
   if (tags.includes("temp")) return false;
@@ -147,6 +150,13 @@ export default class SessionsArea extends Component {
     const {
       sessions,
       selectedSessionId,
+      historyReview,
+      inspectHistorySession,
+      toggleHistorySelection,
+      toggleHistoryFilter,
+      toggleAllHistorySelection,
+      confirmHistoryDeletion,
+      exitSessionHistory,
       filterValue,
       sortValue,
       searchWords,
@@ -156,15 +166,29 @@ export default class SessionsArea extends Component {
       error,
       sessionsAreaRef,
       openMenu,
+      openSessionHistory,
       trackingSessions
     } = this.props;
-    const sortedSessions = getSortedSessions(
+    let sortedSessions = getSortedSessions(
       sessions,
       sortValue,
       filterValue,
       searchWords,
       searchedSessionIds
     );
+
+    if (historyReview?.only) {
+      sortedSessions = sortedSessions.filter(session => historyReview.cards.has(session.id));
+    }
+    const positions = new Map(sortedSessions.map((session, index) => [session.id, index]));
+    const count = historyReview?.selected.size ?? 0;
+    const linkedCount = historyReview?.linkedCount ?? 0;
+    const selectedLinked = count - Number(Boolean(historyReview?.selected.has(historyReview.uncertainId)));
+    const clearSelection = count > 0 && selectedLinked === linkedCount;
+    let hidden = 0;
+    if (historyReview) {
+      for (const id of historyReview.selected) if (!positions.has(id)) hidden++;
+    }
 
     const order = sortedSessions.findIndex(sortedSession => sortedSession.id === selectedSessionId);
     const maxOrder = sortedSessions.length - 1;
@@ -181,44 +205,99 @@ export default class SessionsArea extends Component {
       isInitSessions && sortedSessions.length === 0 && searchWords.join() !== "" && !error.isError;
 
     return (
-      <div
-        id="sessionsArea"
-        className="scrollbar"
-        ref={sessionsAreaRef}
-        role="toolbar"
-        tabIndex="0"
-        onKeyDown={this.handleKeyDown}
-      >
-        {sessions.map(
-          session =>
-            matchesFilter(session.tag, filterValue) &&
-            matchesSearch(searchWords, session.id, searchedSessionIds) && (
-              <SessionItem
-                session={session}
-                isSelected={selectedSessionId === session.id}
-                isTracking={trackingSessions.includes(session.id)}
-                ref={selectedSessionId === session.id ? this.selectedItemRef : null}
-                order={sortedSessions.findIndex(sortedSession => sortedSession.id === session.id)}
-                searchWords={searchWords}
-                removeSession={removeSession}
-                handleSessionSelect={this.handleSessionSelect}
-                openMenu={openMenu}
-                key={session.id}
-              />
-            )
-        )}
-        {shouldShowNoSessionMessage && (
-          <div className="noSession">
-            <p>{browser.i18n.getMessage("noSessionLabel")}</p>
-            <p>{browser.i18n.getMessage("letsSaveLabel")}</p>
+      <>
+        <div
+          id="sessionsArea"
+          className="scrollbar"
+          ref={sessionsAreaRef}
+          role="toolbar"
+          tabIndex={0}
+          onKeyDown={historyReview ? undefined : this.handleKeyDown}
+        >
+          {sessions.map(
+            session =>
+              positions.has(session.id) && (
+                <SessionItem
+                  session={session}
+                  isSelected={selectedSessionId === session.id}
+                  historyReview={Boolean(historyReview)}
+                  historyRole={historyReview?.cards.get(session.id)?.role}
+                  historyChecked={historyReview?.selected.has(session.id)}
+                  toggleHistorySelection={toggleHistorySelection}
+                  historyReady={historyReview?.status === "ready"}
+                  isTracking={trackingSessions.includes(session.id)}
+                  ref={selectedSessionId === session.id ? this.selectedItemRef : null}
+                  order={positions.get(session.id)}
+                  searchWords={searchWords}
+                  removeSession={removeSession}
+                  handleSessionSelect={
+                    historyReview ? inspectHistorySession : this.handleSessionSelect
+                  }
+                  openMenu={openMenu}
+                  openSessionHistory={openSessionHistory}
+                  key={session.id}
+                />
+              )
+          )}
+          {shouldShowNoSessionMessage && (
+            <div className="noSession">
+              <p>{browser.i18n.getMessage("noSessionLabel")}</p>
+              <p>{browser.i18n.getMessage("letsSaveLabel")}</p>
+            </div>
+          )}
+          {shouldShowNoResultMessage && (
+            <div className="noSession">
+              <p>{browser.i18n.getMessage("noResultLabel")}</p>
+            </div>
+          )}
+        </div>
+        {historyReview && (
+          <div className="sessionHistoryContent historyToolbar">
+            <div className="historySummary">
+              <p role="status">
+                {message(
+                  hidden ? "sessionHistoryHiddenCountLabel" : "sessionHistorySelectedCountLabel",
+                  hidden ? [String(count), String(hidden)] : [String(count)]
+                )}
+              </p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={historyReview.only}
+                  onChange={toggleHistoryFilter}
+                />
+                {message("sessionHistoryOnlyMatchesLabel")}
+              </label>
+            </div>
+            <div className="historyActions">
+              <button
+                type="button"
+                className="historyDelete"
+                disabled={!count}
+                onClick={confirmHistoryDeletion}
+              >
+                {message("sessionHistoryDeleteSelectedLabel")}
+              </button>
+              <button
+                type="button"
+                disabled={historyReview.status !== "ready" || (!linkedCount && !count)}
+                onClick={() => toggleAllHistorySelection(clearSelection)}
+              >
+                {message(
+                  clearSelection
+                    ? "sessionHistoryClearSelectionLabel"
+                    : historyReview.uncertainId
+                      ? "sessionHistorySelectLinkedLabel"
+                      : "sessionHistorySelectAllLabel"
+                )}
+              </button>
+              <button type="button" onClick={exitSessionHistory}>
+                {message("sessionHistoryExitLabel")}
+              </button>
+            </div>
           </div>
         )}
-        {shouldShowNoResultMessage && (
-          <div className="noSession">
-            <p>{browser.i18n.getMessage("noResultLabel")}</p>
-          </div>
-        )}
-      </div>
+      </>
     );
   }
 }
