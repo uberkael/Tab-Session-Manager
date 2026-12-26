@@ -13,16 +13,6 @@ No se añaden pausas artificiales. La espera configurada para Tree Style Tab se 
 
 La creación secuencial reduce las ráfagas de solicitudes, pero no garantiza evitar cierres por falta de memoria. Tampoco serializa dos restauraciones solicitadas por separado.
 
-## Prueba automatizada
-
-Desde la raíz del repositorio:
-
-```sh
-node --experimental-vm-modules --test src/background/open.test.cjs
-```
-
-La prueba utiliza una API del navegador simulada. No mide el consumo de memoria ni reproduce un cierre real de Chrome.
-
 ## Verificación en Chrome
 
 1. Guarda una copia de la sesión antes de probar.
