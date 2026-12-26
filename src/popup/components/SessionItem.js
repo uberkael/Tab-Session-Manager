@@ -71,6 +71,8 @@ export default class Session extends Component {
       toggleHistorySelection
     } = this.props;
 
+    const visibleTags = session.tag.filter(tag => tag !== "browserExit");
+
     return (
       <div
         className={`sessionItem ${isSelected ? "isSelected" : ""} ${isTracking ? "isTracking" : ""}`}
@@ -94,7 +96,7 @@ export default class Session extends Component {
             />
           </span>
           <ul className="tagsContainer">
-            {session.tag.map((tag, index) => (
+            {visibleTags.map((tag, index) => (
               <li className="tag" key={index}>
                 {generateTagIcon(tag)}
                 <span>{generateTagLabel(tag)}</span>

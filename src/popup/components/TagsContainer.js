@@ -28,9 +28,10 @@ export default class TagsContainer extends Component {
 
   render() {
     const { sessionId, tags, isTracking } = this.props;
+    const visibleTags = tags.filter(tag => tag !== "browserExit");
     return (
       <div className="tagsContainer">
-        {tags.map((tag, index) => (
+        {visibleTags.map((tag, index) => (
           <div className={`tag ${isTracking ? "isTracking" : ""}`} key={index}>
             {generateTagIcon(tag)}
             <span>{generateTagLabel(tag)}</span>
