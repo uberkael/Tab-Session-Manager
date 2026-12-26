@@ -3,6 +3,7 @@ import browserInfo from "browser-info";
 import log from "loglevel";
 import { getSettings } from "src/settings/settings";
 import { returnReplaceURL, replacePage } from "./replace.js";
+import { getWebPlaceholderTarget } from "../common/replacedTabUrl.js";
 import { updateTabGroups, isEnabledTabGroups } from "../common/tabGroups";
 import { isTrackingSession, setLastFocusedWindowId, startTracking } from "./track.js";
 
@@ -222,12 +223,13 @@ let tabList = {};
 //実際にタブを開く
 function openTab(tab, currentWindow, isOpenToLastIndex = false) {
   log.log(logDir, "openTab()", tab, currentWindow, isOpenToLastIndex);
+  const url = getWebPlaceholderTarget(tab.url) ?? tab.url;
   return new Promise(async function (resolve, reject) {
     let createOption = {
       active: tab.active,
       index: tab.index,
       pinned: tab.pinned,
-      url: tab.url,
+      url,
       windowId: currentWindow.id
     };
 
@@ -263,23 +265,23 @@ function openTab(tab, currentWindow, isOpenToLastIndex = false) {
       } else {
         // Chromeのincognitoウィンドウでは拡張機能ページを開けないため
         if (!(browserInfo().name === "Chrome" && currentWindow.incognito)) {
-          createOption.url = returnReplaceURL("redirect", tab.title, tab.url, tab.favIconUrl);
+          createOption.url = returnReplaceURL("redirect", tab.title, url, tab.favIconUrl);
         }
       }
     }
 
     //Reader mode
-    if (tab.url.startsWith("about:reader?url=")) {
+    if (url.startsWith("about:reader?url=")) {
       if (getSettings("ifLazyLoading")) {
-        createOption.url = returnReplaceURL("redirect", tab.title, tab.url, tab.favIconUrl);
+        createOption.url = returnReplaceURL("redirect", tab.title, url, tab.favIconUrl);
       } else {
         if (isEnabledOpenInReaderMode) createOption.openInReaderMode = true;
-        createOption.url = decodeURIComponent(tab.url.slice(17));
+        createOption.url = decodeURIComponent(url.slice(17));
       }
     }
 
     //about:newtabを置き換え
-    if (tab.url == "about:newtab") {
+    if (url == "about:newtab") {
       createOption.url = null;
     }
 
@@ -293,7 +295,7 @@ function openTab(tab, currentWindow, isOpenToLastIndex = false) {
         log.warn(logDir, "openTab() tryOpen() replace", e);
         const isRemovedContainer = e.message.startsWith("No cookie store exists with ID");
         if (isRemovedContainer) delete createOption.cookieStoreId;
-        else createOption.url = returnReplaceURL("open_faild", tab.title, tab.url, tab.favIconUrl);
+        else createOption.url = returnReplaceURL("open_faild", tab.title, url, tab.favIconUrl);
         const newTab = await browser.tabs.create(createOption).catch(e => {
           log.error(logDir, "openTab() tryOpen() create", e);
           reject();

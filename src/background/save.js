@@ -5,6 +5,7 @@ import log from "loglevel";
 import Sessions from "./sessions.js";
 import { getSettings } from "src/settings/settings";
 import { returnReplaceParameter } from "./replace.js";
+import { getWebPlaceholderTarget } from "../common/replacedTabUrl.js";
 import ignoreUrls from "./ignoreUrls";
 import { pushRemovedQueue, syncCloudAuto } from "./cloudSync.js";
 import { getValidatedTag } from "./tag.js";
@@ -57,9 +58,7 @@ export async function loadCurrentSession(name, tag, property) {
 
     //replacedPageなら元のページを保存
     const parameter = returnReplaceParameter(tab.url);
-    if (parameter.isReplaced) {
-      tab.url = parameter.url;
-    }
+    tab.url = (parameter.isReplaced ? parameter.url : getWebPlaceholderTarget(tab.url)) ?? tab.url;
 
     // Compress favicon url
     if (getSettings("compressFaviconUrl") && tab?.favIconUrl?.startsWith("data:image")) {

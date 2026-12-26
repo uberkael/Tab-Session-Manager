@@ -12,7 +12,12 @@ import {
   autoSaveRegular
 } from "./autoSave";
 import Sessions from "./sessions";
-import { replacePage } from "./replace";
+import {
+  isForeignPlaceholder,
+  replacePage,
+  replaceRestoredTabs,
+  returnReplaceParameter
+} from "./replace";
 import importSessions from "./import";
 import { backupSessions, resetLastBackupTime } from "./backup";
 import {
@@ -40,6 +45,7 @@ import { updateLogLevel, overWriteLogLevel } from "../common/log";
 import { getsearchInfo } from "./search";
 import { recordChange, undo, redo, updateUndoStatus } from "./undo";
 import { compressAllSessions } from "./compressAllSessions";
+import { findSessionHistory, deleteSessionHistory } from "./sessionHistory";
 import { startTracking, endTrackingByWindowDelete, updateTrackingStatus } from "./track";
 
 const logDir = "background/background";
@@ -63,6 +69,7 @@ const onStartupListener = async () => {
   const startupBehavior = getSettings("startupBehavior");
   if (startupBehavior === "previousSession") openLastSession();
   else if (startupBehavior === "startupSession") openStartupSessions();
+  replaceRestoredTabs();
   setAutoSave();
   syncCloudAuto();
   browser.alarms.create("backupSessions", { delayInMinutes: 0.5 });
@@ -72,6 +79,15 @@ const onMessageListener = async (request, sender, sendResponse) => {
   await init();
   log.info(logDir, "onMessageListener()", request);
   switch (request.message) {
+    case "replacePage":
+      if (
+        sender.id === browser.runtime.id &&
+        sender.tab &&
+        returnReplaceParameter(sender.url).isReplaced
+      ) {
+        return replacePage(sender.tab.windowId, sender.tab.id);
+      }
+      return;
     case "save": {
       const afterSession = await saveSession(request.session);
       recordChange(null, afterSession);
@@ -85,7 +101,7 @@ const onMessageListener = async (request, sender, sendResponse) => {
       return afterSession;
     case "open":
       if (request.property === "openInCurrentWindow") await autoSaveWhenOpenInCurrentWindow();
-      openSession(request.session, request.property);
+      await openSession(request.session, request.property);
       break;
     case "remove":
       const beforeSession = await getSessions(request.id);
@@ -113,6 +129,10 @@ const onMessageListener = async (request, sender, sendResponse) => {
     case "deleteAllSessions":
       deleteAllSessions();
       break;
+    case "findSessionHistory":
+      return findSessionHistory(request.id);
+    case "deleteSessionHistory":
+      return deleteSessionHistory(request.reference, request.selected);
     case "getSessions":
       const sessions = await getSessions(request.id, request.needKeys);
       return sessions;
@@ -183,9 +203,10 @@ const onMessageListener = async (request, sender, sendResponse) => {
   }
 };
 
-const handleReplace = async () => {
+const handleReplace = async (windowId, tabId) => {
+  if (windowId === browser.windows.WINDOW_ID_NONE) return;
   await init();
-  replacePage();
+  return replacePage(windowId, tabId);
 };
 
 const onChangeStorageListener = async (changes, areaName) => {
@@ -212,8 +233,17 @@ browser.runtime.onInstalled.addListener(onInstalledListener);
 browser.runtime.onUpdateAvailable.addListener(onUpdateAvailableListener);
 browser.runtime.onMessage.addListener(onMessageListener);
 browser.commands.onCommand.addListener(onCommandListener);
-browser.tabs.onActivated.addListener(handleReplace);
+browser.tabs.onActivated.addListener(({ windowId, tabId }) => handleReplace(windowId, tabId));
 browser.windows.onFocusChanged.addListener(handleReplace);
+browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (
+    changeInfo.status === "complete" &&
+    ((tab.active && returnReplaceParameter(tab.url).isReplaced) ||
+      (isForeignPlaceholder(tab) && (tab.active || tab.title?.startsWith("chrome-extension://"))))
+  ) {
+    return handleReplace(tab.windowId, tabId);
+  }
+});
 browser.tabs.onUpdated.addListener(handleTabUpdated);
 browser.tabs.onRemoved.addListener(handleTabRemoved);
 browser.tabs.onCreated.addListener(setUpdateTempTimer);
