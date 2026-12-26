@@ -158,10 +158,15 @@ export function SessionHistoryInspection({ review, retry }) {
   );
 }
 
-export default function SessionHistoryModalContent({ sessions, uncertainId, confirm, close, result }) {
+export default function SessionHistoryModalContent({ sessions, uncertainId, confirm, close, result, filtered }) {
   const busy = result?.status === "pending";
   const deleted = result?.status === "deleted";
-  const failed = result?.status === "failed";
+  const errorLabel = {
+    failed: "sessionHistoryDeleteFailedLabel",
+    stale: "sessionHistoryStaleLabel",
+    unknown: "sessionHistoryDeleteUnknownLabel"
+  }[result?.status];
+  const countLabel = filtered ? "filteredDeleteCountLabel" : "sessionHistoryDeleteCountLabel";
   const affected = deleted
     ? sessions.filter(session => result.deleted.includes(session.id))
     : sessions;
@@ -179,16 +184,11 @@ export default function SessionHistoryModalContent({ sessions, uncertainId, conf
       ) : (
         <>
           <p role="status">
-            {message(
-              deleted
-                ? "sessionHistoryDeletedLabel"
-                : failed
-                  ? "sessionHistoryDeleteFailedLabel"
-                  : "sessionHistoryDeleteCountLabel",
-              [String(affected.length)]
-            )}
+            {message(errorLabel || (deleted ? "sessionHistoryDeletedLabel" : countLabel), [
+              String(affected.length)
+            ])}
           </p>
-          {!failed && <VersionList sessions={affected} uncertainId={uncertainId} />}
+          {!errorLabel && <VersionList sessions={affected} uncertainId={uncertainId} />}
           {!result && getSettings("signedInEmail") && <p>{message("sessionHistorySyncLabel")}</p>}
           {syncFailed && (
             <div className="historyNotice">
@@ -198,7 +198,7 @@ export default function SessionHistoryModalContent({ sessions, uncertainId, conf
           )}
           <div className="historyActions">
             <button type="button" onClick={close} autoFocus={Boolean(result)}>
-              {message(deleted ? "closeLabel" : "sessionHistoryBackLabel")}
+              {message(deleted || filtered ? "closeLabel" : "sessionHistoryBackLabel")}
             </button>
             {!result && (
               <button type="button" className="historyDelete" onClick={confirm}>

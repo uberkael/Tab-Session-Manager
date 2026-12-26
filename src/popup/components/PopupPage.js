@@ -22,6 +22,7 @@ import openUrl from "../actions/openUrl";
 import Header from "./Header";
 import OptionsArea from "./OptionsArea";
 import SessionsArea, { getSortedSessions } from "./SessionsArea";
+import SessionFilters from "./SessionFilters";
 import SessionDetailsArea from "./SessionDetailsArea";
 import Notification from "./Notification";
 import SaveArea from "./SaveArea";
@@ -45,6 +46,7 @@ export default class PopupPage extends Component {
       isInitSessions: false,
       selectedSession: {},
       filterValue: "_displayAll",
+      sessionFilters: null,
       sortValue: "newest",
       isShowSearchBar: false,
       searchWords: [],
@@ -348,6 +350,20 @@ export default class PopupPage extends Component {
     }
   };
 
+  openSessionFilters = () => {
+    this.openModal(
+      browser.i18n.getMessage("sessionFiltersLabel"),
+      <SessionFilters
+        filters={this.state.sessionFilters}
+        close={this.closeModal}
+        apply={sessionFilters => {
+          this.setState({ sessionFilters });
+          this.closeModal();
+        }}
+      />
+    );
+  };
+
   changeSearchWord = (searchWord, isEnter = false) => {
     log.info(logDir, "changeSearchValue()", searchWord);
     this.searchSessions(searchWord);
@@ -358,7 +374,8 @@ export default class PopupPage extends Component {
         sortValue,
         filterValue,
         searchWords,
-        searchedSessionIds
+        searchedSessionIds,
+        this.state.historyReview ? null : this.state.sessionFilters
       );
       if (sortedSessions.length === 0) return;
       this.selectSession(sortedSessions[0].id);
@@ -630,10 +647,36 @@ export default class PopupPage extends Component {
     if (!selected.size) return;
     const sessions = Array.from(selected, id => cards.get(id).session);
     const reference = cards.get(sessionId).session;
+    this.confirmDeletion(sessions, reference, uncertainId);
+  };
+
+  confirmFilteredDeletion = sessions => {
+    this.confirmDeletion(
+      sessions.map(({ id, name, date, tag, tabsNumber, windowsNumber, lastEditedTime }) => ({
+        id,
+        name,
+        date,
+        tag,
+        tabsNumber,
+        windowsNumber,
+        lastEditedTime
+      }))
+    );
+  };
+
+  confirmDeletion = (sessions, reference, uncertainId) => {
+    const request = reference
+      ? {
+          message: "deleteSessionHistory",
+          reference: revisionToken(reference),
+          selected: sessions.map(revisionToken)
+        }
+      : { message: "deleteFilteredSessions", selected: sessions, filters: this.state.sessionFilters };
     const content = result => (
       <SessionHistoryModalContent
         sessions={sessions}
         uncertainId={uncertainId}
+        filtered={!reference}
         close={this.closeModal}
         confirm={remove}
         result={result}
@@ -648,20 +691,20 @@ export default class PopupPage extends Component {
       show({ status: "pending" });
       let result;
       try {
-        result = await browser.runtime.sendMessage({
-          message: "deleteSessionHistory",
-          reference: revisionToken(reference),
-          selected: sessions.map(revisionToken)
-        });
+        result = await browser.runtime.sendMessage(request);
       } catch (error) {
-        log.warn(logDir, "deleteSessionHistory", error);
+        log.warn(logDir, request.message, error);
       } finally {
         this.historyDeletionPending = false;
+      }
+      if (!reference) {
+        show(result || { status: "unknown" });
+        return;
       }
       switch (result?.status) {
         case "stale":
           this.closeModal();
-          this.searchSessionHistory(sessionId, true);
+          this.searchSessionHistory(reference.id, true);
           break;
         case "deleted":
           this.setState({ historyReview: null });
@@ -721,6 +764,9 @@ export default class PopupPage extends Component {
               toggleHistoryFilter={this.toggleHistoryFilter}
               toggleAllHistorySelection={this.toggleAllHistorySelection}
               confirmHistoryDeletion={this.confirmHistoryDeletion}
+              sessionFilters={historyReview ? null : this.state.sessionFilters}
+              openSessionFilters={this.openSessionFilters}
+              confirmFilteredDeletion={this.confirmFilteredDeletion}
               exitSessionHistory={this.exitSessionHistory}
               filterValue={this.state.filterValue}
               sortValue={this.state.sortValue}

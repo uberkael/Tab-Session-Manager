@@ -3,6 +3,7 @@ import Sessions from "./sessions";
 import { createHistorySearch } from "./sessionHistoryDetector.js";
 import { notifySessionRemoved } from "./save";
 import { recordChange } from "./undo";
+import { matchesSessionFilters, validSessionFilters } from "../common/sessionFilters";
 
 const logDir = "background/sessionHistory";
 
@@ -115,12 +116,51 @@ export async function deleteSessionHistory(reference, selected) {
       })
     );
     if (snapshots.some(snapshot => !snapshot)) return stale;
-    records = await Sessions.deleteHistorySnapshots(snapshots, serialize);
+    records = await Sessions.deleteSnapshots(
+      snapshots,
+      (record, snapshot) => serialize(record) === snapshot.serialized,
+      reference.id
+    );
   } catch (error) {
     log.error(logDir, "deleteSessionHistory()", error);
     return { status: "failed", deleted: [] };
   }
-  if (!records) return stale;
+  return finishDeletion(records);
+}
+
+export async function deleteFilteredSessions(selected, filters) {
+  const stale = { status: "stale", deleted: [] };
+  if (!validSessionFilters(filters) || !Array.isArray(selected) || !selected.length)
+    return stale;
+
+  const ids = new Set();
+  for (const session of selected) {
+    if (typeof session?.id !== "string" || !session.id || ids.has(session.id)) return stale;
+    ids.add(session.id);
+  }
+
+  try {
+    const records = await Sessions.deleteSnapshots(
+      selected,
+      (record, snapshot) =>
+        isEligible(record) &&
+        matchesSessionFilters(record, filters) &&
+        record.windowsNumber === snapshot.windowsNumber &&
+        record.tabsNumber === snapshot.tabsNumber &&
+        record.lastEditedTime === snapshot.lastEditedTime &&
+        record.date === snapshot.date &&
+        record.name === snapshot.name &&
+        JSON.stringify(record.tag) === JSON.stringify(snapshot.tag)
+    );
+    return finishDeletion(records);
+  } catch (error) {
+    log.error(logDir, "deleteFilteredSessions()", error);
+    return { status: "failed", deleted: [] };
+  }
+}
+
+async function finishDeletion(records) {
+  if (!records) return { status: "stale", deleted: [] };
 
   const deleted = [];
   const syncFailed = [];

@@ -40,7 +40,7 @@ import { updateLogLevel, overWriteLogLevel } from "../common/log";
 import { getsearchInfo } from "./search";
 import { recordChange, undo, redo, updateUndoStatus } from "./undo";
 import { compressAllSessions } from "./compressAllSessions";
-import { findSessionHistory, deleteSessionHistory } from "./sessionHistory";
+import { findSessionHistory, deleteSessionHistory, deleteFilteredSessions } from "./sessionHistory";
 import { startTracking, endTrackingByWindowDelete, updateTrackingStatus } from "./track";
 
 const logDir = "background/background";
@@ -118,6 +118,8 @@ const onMessageListener = async (request, sender, sendResponse) => {
       return findSessionHistory(request.id);
     case "deleteSessionHistory":
       return deleteSessionHistory(request.reference, request.selected);
+    case "deleteFilteredSessions":
+      return deleteFilteredSessions(request.selected, request.filters);
     case "getSessions":
       const sessions = await getSessions(request.id, request.needKeys);
       return sessions;

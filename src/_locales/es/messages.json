@@ -299,6 +299,36 @@
   "sessionHistoryDeleteSelectedLabel": {
     "message": "Borrar selección…"
   },
+  "sessionFiltersLabel": {
+    "message": "Filtros"
+  },
+  "savedDateLabel": {
+    "message": "Fecha de guardado"
+  },
+  "filterMinLabel": {
+    "message": "Mínimo"
+  },
+  "filterMaxLabel": {
+    "message": "Máximo"
+  },
+  "filterFromLabel": {
+    "message": "Desde"
+  },
+  "filterToLabel": {
+    "message": "Hasta"
+  },
+  "invalidRangeLabel": {
+    "message": "El límite superior no puede ser menor que el inferior."
+  },
+  "applyFiltersLabel": {
+    "message": "Aplicar filtros"
+  },
+  "deleteFilteredLabel": {
+    "message": "Borrar ($1)…"
+  },
+  "filteredDeleteCountLabel": {
+    "message": "Se eliminarán todas las sesiones filtradas ($1):"
+  },
   "sessionHistoryConfirmLabel": {
     "message": "Confirmar eliminación"
   },
@@ -312,7 +342,7 @@
     "message": "Volver a la revisión"
   },
   "sessionHistoryDeletingLabel": {
-    "message": "Eliminando las versiones seleccionadas…"
+    "message": "Eliminando las sesiones seleccionadas…"
   },
   "sessionHistoryStaleLabel": {
     "message": "Los guardados revisados cambiaron. No se eliminó ninguna sesión. Revisa los nuevos resultados antes de volver a intentarlo."
@@ -324,10 +354,10 @@
     "message": "No se pudo confirmar el resultado. Consulta la lista de sesiones antes de volver a intentarlo."
   },
   "sessionHistoryDeletedLabel": {
-    "message": "Versiones eliminadas: $1."
+    "message": "Sesiones eliminadas: $1."
   },
   "sessionHistorySyncFailedLabel": {
-    "message": "No se pudo programar la eliminación de $1 de estas versiones en la nube. Sus copias sincronizadas podrían seguir allí."
+    "message": "No se pudo programar la eliminación de $1 de estas sesiones en la nube. Sus copias sincronizadas podrían seguir allí."
   },
   "registerTrackingLabel": {
     "message": "Rastrear cambios en la ventana"
