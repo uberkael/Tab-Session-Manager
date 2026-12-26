@@ -237,9 +237,9 @@ browser.tabs.onActivated.addListener(({ windowId, tabId }) => handleReplace(wind
 browser.windows.onFocusChanged.addListener(handleReplace);
 browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (
-    tab.active &&
     changeInfo.status === "complete" &&
-    (isForeignPlaceholder(tab) || returnReplaceParameter(tab.url).isReplaced)
+    ((tab.active && returnReplaceParameter(tab.url).isReplaced) ||
+      (isForeignPlaceholder(tab) && (tab.active || tab.title?.startsWith("chrome-extension://"))))
   ) {
     return handleReplace(tab.windowId, tabId);
   }
