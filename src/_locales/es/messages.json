@@ -207,7 +207,7 @@
     "message": "Hacer una copia de la sesión"
   },
   "findSessionHistoryLabel": {
-    "message": "Buscar versiones anteriores"
+    "message": "Limpiar versiones antiguas…"
   },
   "sessionHistoryLoadingLabel": {
     "message": "Buscando versiones anteriores…"

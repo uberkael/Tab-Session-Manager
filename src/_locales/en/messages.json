@@ -207,7 +207,7 @@
     "message": "Make a copy of the session"
   },
   "findSessionHistoryLabel": {
-    "message": "Find earlier versions"
+    "message": "Clean up old versions…"
   },
   "sessionHistoryLoadingLabel": {
     "message": "Looking for earlier versions…"
