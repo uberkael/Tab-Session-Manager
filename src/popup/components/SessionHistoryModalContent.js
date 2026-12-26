@@ -81,13 +81,13 @@ function LinkEvidence({ evidence, session, newer }) {
   );
 }
 
-function VersionList({ sessions, uncertainId }) {
+function VersionList({ sessions, uncertainIds }) {
   return (
     <ul className="historyVersionList">
       {sessions.map(session => (
         <li key={session.id}>
           {sessionIdentity(session)}
-          {session.id === uncertainId && ` · ${message("sessionHistoryUncertainLabel")}`}
+          {uncertainIds?.has(session.id) && ` · ${message("sessionHistoryUncertainLabel")}`}
         </li>
       ))}
     </ul>
@@ -126,7 +126,7 @@ export function SessionHistoryInspection({ review, retry }) {
                 {
                   reference: "sessionHistoryReferenceLabel",
                   earlier: "sessionHistoryEarlierLabel",
-                  uncertain: card.deferred
+                  uncertain: card.reason === "partial"
                     ? "sessionHistoryUncertainLabel"
                     : "sessionHistoryAmbiguityLabel"
                 }[card.role]
@@ -136,9 +136,11 @@ export function SessionHistoryInspection({ review, retry }) {
             {card.reason && (
               <p>
                 {message(
-                  card.reason === "inclusion"
-                    ? "sessionHistoryInclusionLabel"
-                    : "sessionHistoryWeakOverlapLabel"
+                  {
+                    partial: "sessionHistoryPartialLabel",
+                    inclusion: "sessionHistoryInclusionLabel",
+                    weakOverlap: "sessionHistoryWeakOverlapLabel"
+                  }[card.reason]
                 )}
               </p>
             )}
@@ -158,7 +160,7 @@ export function SessionHistoryInspection({ review, retry }) {
   );
 }
 
-export default function SessionHistoryModalContent({ sessions, uncertainId, confirm, close, result }) {
+export default function SessionHistoryModalContent({ sessions, uncertainIds, confirm, close, result }) {
   const busy = result?.status === "pending";
   const deleted = result?.status === "deleted";
   const failed = result?.status === "failed";
@@ -188,7 +190,7 @@ export default function SessionHistoryModalContent({ sessions, uncertainId, conf
               [String(affected.length)]
             )}
           </p>
-          {!failed && <VersionList sessions={affected} uncertainId={uncertainId} />}
+          {!failed && <VersionList sessions={affected} uncertainIds={uncertainIds} />}
           {!result && getSettings("signedInEmail") && <p>{message("sessionHistorySyncLabel")}</p>}
           {syncFailed && (
             <div className="historyNotice">

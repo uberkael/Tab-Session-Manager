@@ -269,6 +269,9 @@
   "sessionHistoryWeakOverlapLabel": {
     "message": "La coincidencia es demasiado pequeña para vincular estos guardados con seguridad."
   },
+  "sessionHistoryPartialLabel": {
+    "message": "Este guardado podría estar incompleto. La búsqueda continuó sin usarlo como enlace."
+  },
   "sessionHistorySelectLabel": {
     "message": "Seleccionar para eliminar"
   },

@@ -139,7 +139,11 @@ function compare(older, newer) {
   const isolatedWindows =
     matches.size < largerWindowCount &&
     (matches.size === 1 || matches.size === Math.min(older.windows.length, newer.windows.length));
-  if (isolatedWindows && matchedDistinct === sharedDistinct && largerCoverage <= 0.75) {
+  // A much smaller older save that mostly repeats the current URLs can be a
+  // partial restore. Report it without making it the next comparison anchor.
+  if (older.informative * 2 <= newer.informative && smallerCoverage >= 0.85) {
+    result.reason = "partial";
+  } else if (isolatedWindows && matchedDistinct === sharedDistinct && largerCoverage <= 0.75) {
     result.reason = "inclusion";
   } else if (
     // A large retained core stands on its own. Smaller cores need coverage or intact structure.
@@ -161,6 +165,9 @@ function compare(older, newer) {
     result.reason = "weakOverlap";
   }
 
+  if (result.reason && older.informative < 80 && 10 * older.informative <= newer.informative) {
+    result.reason = "partial";
+  }
   if (result.clear || result.reason) {
     evidence.sharedInOlderWindow = mostSharedInOneWindow(older.windows, newer.counts);
     evidence.sharedInNewerWindow = mostSharedInOneWindow(newer.windows, older.counts);
@@ -227,14 +234,9 @@ export function createHistorySearch(reference) {
   const referenceSummary = summarize(current);
   const reviewedRecords = new Map([[reference.id, reference]]);
   const entries = [];
+  const partials = [];
   let ambiguity = null;
-  let partial;
   let pairsCompared = 0;
-
-  function reportAmbiguity(older, evidence, reason, deferred = false) {
-    reviewedRecords.set(older.session.id, older.session);
-    return { session: summarize(older), evidence, reason, deferred };
-  }
 
   return {
     consider(candidate) {
@@ -252,25 +254,19 @@ export function createHistorySearch(reference) {
         entries.push({ session: summarize(older, current, matches), evidence });
         reviewedRecords.set(candidate.id, candidate);
         current = older;
-        partial = undefined;
       } else if (reason) {
-        // A small slice of a much larger save can share most of its own tabs
-        // without explaining the larger session. Don't let it hide older links.
-        if (older.informative < 80 && 10 * older.informative <= current.informative) {
-          partial ??= { older, evidence, reason };
-        } else {
-          ambiguity = reportAmbiguity(older, evidence, reason);
-          partial = undefined;
-        }
+        reviewedRecords.set(candidate.id, candidate);
+        const entry = { session: summarize(older, current, matches), evidence, reason };
+        if (reason === "partial") partials.push({ ...entry, newerId: current.session.id });
+        else ambiguity = entry;
       }
     },
     finish() {
-      const unresolved =
-        partial && reportAmbiguity(partial.older, partial.evidence, partial.reason, true);
       return {
         reference: referenceSummary,
         entries,
-        ambiguity: ambiguity ?? unresolved ?? null,
+        partials,
+        ambiguity,
         pairsCompared,
         reviewedRecords
       };

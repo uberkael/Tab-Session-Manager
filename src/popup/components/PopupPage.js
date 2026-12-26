@@ -588,7 +588,7 @@ export default class PopupPage extends Component {
       this.updateHistoryReview({ status: history ? "unavailable" : "failed" });
       return;
     }
-    const { reference, entries, ambiguity } = history;
+    const { reference, entries, partials, ambiguity } = history;
     const cards = new Map([[reference.id, { role: "reference", session: reference }]]);
     const selected = new Set();
     let newer = reference;
@@ -597,13 +597,25 @@ export default class PopupPage extends Component {
       selected.add(entry.session.id);
       newer = entry.session;
     }
-    if (ambiguity) cards.set(ambiguity.session.id, { ...ambiguity, role: "uncertain", newer });
+    const uncertainIds = new Set();
+    for (const partial of partials) {
+      cards.set(partial.session.id, {
+        ...partial,
+        role: "uncertain",
+        newer: cards.get(partial.newerId).session
+      });
+      uncertainIds.add(partial.session.id);
+    }
+    if (ambiguity) {
+      cards.set(ambiguity.session.id, { ...ambiguity, role: "uncertain", newer });
+      uncertainIds.add(ambiguity.session.id);
+    }
     this.updateHistoryReview({
       status: "ready",
       cards,
       selected,
       linkedCount: entries.length,
-      uncertainId: ambiguity?.session.id
+      uncertainIds
     });
   };
 
@@ -644,11 +656,11 @@ export default class PopupPage extends Component {
   };
 
   confirmHistoryDeletion = () => {
-    const { cards, selected, sessionId, uncertainId } = this.state.historyReview;
+    const { cards, selected, sessionId, uncertainIds } = this.state.historyReview;
     if (!selected.size) return;
     const sessions = Array.from(selected, id => cards.get(id).session);
     const reference = cards.get(sessionId).session;
-    this.confirmDeletion(sessions, reference, uncertainId);
+    this.confirmDeletion(sessions, reference, uncertainIds);
   };
 
   confirmFilteredDeletion = sessions => {
@@ -665,7 +677,7 @@ export default class PopupPage extends Component {
     );
   };
 
-  confirmDeletion = (sessions, reference, uncertainId) => {
+  confirmDeletion = (sessions, reference, uncertainIds) => {
     const request = reference
       ? {
           message: "deleteSessionHistory",
@@ -676,7 +688,7 @@ export default class PopupPage extends Component {
     const content = result => (
       <SessionHistoryModalContent
         sessions={sessions}
-        uncertainId={uncertainId}
+        uncertainIds={uncertainIds}
         filtered={!reference}
         close={this.closeModal}
         confirm={remove}

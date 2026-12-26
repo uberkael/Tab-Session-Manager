@@ -55,13 +55,18 @@ export async function findSessionHistory(id) {
     return {
       reference: null,
       entries: [],
+      partials: [],
       ambiguity: null,
       metrics: { recordsRead, pairsCompared: 0, elapsedMs: performance.now() - started }
     };
   }
 
-  const { reference, entries, ambiguity, pairsCompared, reviewedRecords } = search.finish();
-  const reviewed = [reference, ...entries.map(entry => entry.session)];
+  const { reference, entries, partials, ambiguity, pairsCompared, reviewedRecords } = search.finish();
+  const reviewed = [
+    reference,
+    ...entries.map(entry => entry.session),
+    ...partials.map(entry => entry.session)
+  ];
   if (ambiguity) reviewed.push(ambiguity.session);
   await Promise.all(
     reviewed.map(async session => {
@@ -71,6 +76,7 @@ export async function findSessionHistory(id) {
   return {
     reference,
     entries,
+    partials,
     ambiguity,
     metrics: { recordsRead, pairsCompared, elapsedMs: performance.now() - started }
   };

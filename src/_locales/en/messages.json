@@ -269,6 +269,9 @@
   "sessionHistoryWeakOverlapLabel": {
     "message": "The overlap is too small to link these saves confidently."
   },
+  "sessionHistoryPartialLabel": {
+    "message": "This may be a partial save. The search continued without using it as a link."
+  },
   "sessionHistorySelectLabel": {
     "message": "Select for deletion"
   },

@@ -181,12 +181,15 @@ export default class SessionsArea extends Component {
     const positions = new Map(sortedSessions.map((session, index) => [session.id, index]));
     const count = historyReview?.selected.size ?? 0;
     const linkedCount = historyReview?.linkedCount ?? 0;
-    const selectedLinked = count - Number(Boolean(historyReview?.selected.has(historyReview.uncertainId)));
-    const clearSelection = count > 0 && selectedLinked === linkedCount;
+    let selectedLinked = 0;
     let hidden = 0;
     if (historyReview) {
-      for (const id of historyReview.selected) if (!positions.has(id)) hidden++;
+      for (const id of historyReview.selected) {
+        if (historyReview.cards.get(id)?.role === "earlier") selectedLinked++;
+        if (!positions.has(id)) hidden++;
+      }
     }
+    const clearSelection = count > 0 && selectedLinked === linkedCount;
 
     const order = positions.get(selectedSessionId) ?? -1;
     const maxOrder = sortedSessions.length - 1;
@@ -306,7 +309,7 @@ export default class SessionsArea extends Component {
                 {message(
                   clearSelection
                     ? "sessionHistoryClearSelectionLabel"
-                    : historyReview.uncertainId
+                    : historyReview.uncertainIds?.size
                       ? "sessionHistorySelectLinkedLabel"
                       : "sessionHistorySelectAllLabel"
                 )}
