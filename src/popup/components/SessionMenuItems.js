@@ -34,6 +34,10 @@ export default props => {
   const handleMakeCopySession = () => {
     makeCopySession(props.session.id);
   };
+  const handleFindHistory = e => {
+    e.stopPropagation();
+    props.openSessionHistory(props.session.id);
+  };
   const handleRegisterTracking = () => {
     sendTagAddMessage(props.session.id, "_tracking");
   };
@@ -103,6 +107,13 @@ export default props => {
           {browser.i18n.getMessage("makeCopySessionLabel")}
         </button>
       </li>
+      {props.openSessionHistory && !props.session.tag.includes("temp") && (
+        <li>
+          <button onClick={handleFindHistory}>
+            {browser.i18n.getMessage("findSessionHistoryLabel")}
+          </button>
+        </li>
+      )}
       <hr />
       <li>
         <button onClick={isTracking() ? handleRemoveTracking : handleRegisterTracking}>

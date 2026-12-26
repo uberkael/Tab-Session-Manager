@@ -21,12 +21,29 @@ html {
       height: 100%;
     }
     .sidebar {
-      width: 300px;
+      width: var(--sidebar-width);
       height: auto;
       margin: 10px;
       margin-right: 5px;
       flex-grow: 0;
       flex-shrink: 0;
+    }
+  }
+
+  &.isReviewingHistory {
+    --review-sidebar: min(var(--sidebar-width), max(100px, 100% - 340px));
+    [data-history-role="reference"] {
+      --history-accent: var(--highlight);
+    }
+    [data-history-role="earlier"] {
+      --history-accent: var(--info);
+    }
+    [data-history-role="uncertain"] {
+      --history-accent: var(--warn);
+    }
+
+    #contents .sidebar {
+      width: var(--review-sidebar);
     }
   }
 

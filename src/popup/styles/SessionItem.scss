@@ -93,7 +93,38 @@
     background-color: var(--highlight-bg);
   }
 
-  &:not(.isSelected):hover {
+  &[data-history-role] {
+    box-shadow: inset 4px 0 var(--history-accent);
+    background-color: color-mix(in srgb, var(--history-accent) 18%, var(--main-bg));
+
+    .selectButton {
+      padding-left: 10px;
+    }
+  }
+
+  .historyRowCheckbox {
+    position: absolute;
+    top: 8px;
+    right: 6px;
+    margin: 0;
+  }
+
+  &:is([data-history-role="earlier"], [data-history-role="uncertain"]) .selectButton {
+    padding-right: 26px;
+  }
+
+  [aria-current="true"] {
+    outline: 1px solid var(--history-accent);
+    outline-offset: -1px;
+  }
+
+  .selectButton:focus-visible,
+  .historyRowCheckbox:focus-visible {
+    outline: 2px solid var(--highlight);
+    outline-offset: -2px;
+  }
+
+  &:not(.isSelected):not([data-history-role]):hover {
     background-color: var(--line);
     .tag {
       background-color: var(--line2);

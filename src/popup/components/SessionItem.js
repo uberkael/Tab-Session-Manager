@@ -33,7 +33,14 @@ export default class Session extends Component {
     this.props.handleSessionSelect(this.props.session.id);
     const rect = e.target.getBoundingClientRect();
     const { x, y } = { x: e.pageX || rect.x, y: e.pageY || rect.y };
-    this.props.openMenu(x, y, <SessionMenuItems session={this.props.session} />);
+    this.props.openMenu(
+      x,
+      y,
+      <SessionMenuItems
+        session={this.props.session}
+        openSessionHistory={this.props.openSessionHistory}
+      />
+    );
     e.preventDefault();
   };
 
@@ -50,17 +57,33 @@ export default class Session extends Component {
   }
 
   render() {
-    const { session, isSelected, isTracking, order, searchWords,
-      handleSessionSelect } = this.props;
+    const {
+      session,
+      isSelected,
+      isTracking,
+      order,
+      searchWords,
+      handleSessionSelect,
+      historyReview,
+      historyRole,
+      historyChecked,
+      historyReady,
+      toggleHistorySelection
+    } = this.props;
 
     return (
-      <div className={`sessionItem ${isSelected ? "isSelected" : ""} ${isTracking ? "isTracking" : ""}`}
+      <div
+        className={`sessionItem ${isSelected ? "isSelected" : ""} ${isTracking ? "isTracking" : ""}`}
         style={{ order: order }}
+        data-history-role={historyRole}
       >
-        <button className="selectButton"
+        <button
+          className="selectButton"
           onClick={() => handleSessionSelect(session.id)}
-          onDoubleClick={this.handleOpenClick}
-          onContextMenu={this.handleSessionRightClick}
+          onDoubleClick={historyReview ? undefined : this.handleOpenClick}
+          onContextMenu={historyReview ? undefined : this.handleSessionRightClick}
+          disabled={historyReview && !historyRole}
+          aria-current={historyReview && isSelected ? "true" : undefined}
           ref={this.sessionItemElement}
         >
           <span className={`name ${getSettings("truncateTitle") ? "isTruncate" : ""}`}>
@@ -86,7 +109,18 @@ export default class Session extends Component {
           </div>
         </button>
 
-        {getSettings("isShowOpenButtons") && (
+        {(historyRole === "earlier" || historyRole === "uncertain") && (
+          <input
+            className="historyRowCheckbox"
+            type="checkbox"
+            checked={historyChecked}
+            disabled={!historyReady}
+            aria-label={`${browser.i18n.getMessage("sessionHistorySelectLabel")}: ${session.name}, ${moment(session.date).format(getSettings("dateFormat"))}`}
+            onChange={() => toggleHistorySelection(session.id)}
+          />
+        )}
+
+        {!historyReview && getSettings("isShowOpenButtons") && (
           <div className="buttonsContainer">
             <button
               className="open"

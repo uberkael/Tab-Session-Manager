@@ -206,6 +206,129 @@
   "makeCopySessionLabel": {
     "message": "Hacer una copia de la sesión"
   },
+  "findSessionHistoryLabel": {
+    "message": "Buscar versiones anteriores"
+  },
+  "sessionHistoryLoadingLabel": {
+    "message": "Buscando versiones anteriores…"
+  },
+  "sessionHistoryUnavailableLabel": {
+    "message": "La versión de referencia ya no está disponible."
+  },
+  "sessionHistorySearchFailedLabel": {
+    "message": "No se pudieron buscar versiones anteriores."
+  },
+  "sessionHistoryRetryLabel": {
+    "message": "Volver a buscar"
+  },
+  "sessionHistoryReferenceLabel": {
+    "message": "Versión de referencia (se conservará)"
+  },
+  "sessionHistoryEarlierLabel": {
+    "message": "Versiones anteriores"
+  },
+  "sessionHistoryEmptyLabel": {
+    "message": "No se pudo vincular ninguna versión anterior."
+  },
+  "sessionHistoryUnnamedLabel": {
+    "message": "Sesión sin nombre"
+  },
+  "sessionHistoryStartTimeLabel": {
+    "message": "Inicio de la sesión del navegador: $1"
+  },
+  "sessionHistorySavedWindowsLabel": {
+    "message": "Ventanas guardadas"
+  },
+  "sessionHistoryComparedWithLabel": {
+    "message": "Comparación con la siguiente versión más reciente: $1"
+  },
+  "sessionHistoryIdenticalWindowsLabel": {
+    "message": "Ventanas idénticas"
+  },
+  "sessionHistoryDistinctUrlsLabel": {
+    "message": "URLs distintas"
+  },
+  "sessionHistoryRatioHintLabel": {
+    "message": "Coincidencias / total en esta versión"
+  },
+  "sessionHistoryMissingCountLabel": {
+    "message": "Pestañas que faltan en la versión más reciente: $1"
+  },
+  "sessionHistoryWindowOverlapLabel": {
+    "message": "Máximo de URLs compartidas en una ventana: $1 en esta versión y $2 en la más reciente."
+  },
+  "sessionHistoryMissingTabLabel": {
+    "message": "No está en la siguiente versión más reciente"
+  },
+  "sessionHistoryAmbiguityLabel": {
+    "message": "La búsqueda se detuvo ante una coincidencia dudosa"
+  },
+  "sessionHistoryInclusionLabel": {
+    "message": "La coincidencia podría deberse a que una versión está incluida en un guardado más amplio, no a que sean versiones de la misma sesión."
+  },
+  "sessionHistoryWeakOverlapLabel": {
+    "message": "La coincidencia es demasiado pequeña para vincular estos guardados con seguridad."
+  },
+  "sessionHistorySelectLabel": {
+    "message": "Seleccionar para eliminar"
+  },
+  "sessionHistorySelectedCountLabel": {
+    "message": "Seleccionadas: $1"
+  },
+  "sessionHistoryHiddenCountLabel": {
+    "message": "Seleccionadas: $1 · Ocultas por los filtros: $2"
+  },
+  "sessionHistoryOnlyMatchesLabel": {
+    "message": "Solo resultados"
+  },
+  "sessionHistoryClearSelectionLabel": {
+    "message": "Desmarcar todas"
+  },
+  "sessionHistorySelectLinkedLabel": {
+    "message": "Marcar vinculadas"
+  },
+  "sessionHistoryUncertainLabel": {
+    "message": "Coincidencia dudosa"
+  },
+  "sessionHistorySelectAllLabel": {
+    "message": "Marcar todas"
+  },
+  "sessionHistoryExitLabel": {
+    "message": "Salir"
+  },
+  "sessionHistoryDeleteSelectedLabel": {
+    "message": "Borrar selección…"
+  },
+  "sessionHistoryConfirmLabel": {
+    "message": "Confirmar eliminación"
+  },
+  "sessionHistoryDeleteCountLabel": {
+    "message": "Versiones seleccionadas para eliminar: $1. Se conservará la versión de referencia."
+  },
+  "sessionHistorySyncLabel": {
+    "message": "Las copias sincronizadas de las sesiones seleccionadas también se eliminarán de la nube en la próxima sincronización."
+  },
+  "sessionHistoryBackLabel": {
+    "message": "Volver a la revisión"
+  },
+  "sessionHistoryDeletingLabel": {
+    "message": "Eliminando las versiones seleccionadas…"
+  },
+  "sessionHistoryStaleLabel": {
+    "message": "Los guardados revisados cambiaron. No se eliminó ninguna sesión. Revisa los nuevos resultados antes de volver a intentarlo."
+  },
+  "sessionHistoryDeleteFailedLabel": {
+    "message": "Error al eliminar. No se eliminó ninguna sesión."
+  },
+  "sessionHistoryDeleteUnknownLabel": {
+    "message": "No se pudo confirmar el resultado. Consulta la lista de sesiones antes de volver a intentarlo."
+  },
+  "sessionHistoryDeletedLabel": {
+    "message": "Versiones eliminadas: $1."
+  },
+  "sessionHistorySyncFailedLabel": {
+    "message": "No se pudo programar la eliminación de $1 de estas versiones en la nube. Sus copias sincronizadas podrían seguir allí."
+  },
   "registerTrackingLabel": {
     "message": "Rastrear cambios en la ventana"
   },

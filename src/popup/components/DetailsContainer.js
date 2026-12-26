@@ -46,7 +46,8 @@ const EditButton = props => (
 );
 
 const TabContainer = props => {
-  const { tab, windowId, allTabsNumber, searchWords, handleRemoveTab } = props;
+  const { tab, windowId, allTabsNumber, searchWords, handleRemoveTab, readOnly } = props;
+  const TabLabel = readOnly ? "div" : "button";
   const handleRemoveClick = () => {
     handleRemoveTab(windowId, tab.id);
   };
@@ -58,19 +59,37 @@ const TabContainer = props => {
 
   return (
     <div className="tabContainer">
-      <button className="tabButton" onMouseUp={handleOpenClick} title={`${tab.title}\n${tab.url}`}>
-        <FavIcon favIconUrl={tab.favIconUrl} />
-        <span className="tabTitle">
-          <Highlighter
-            searchWords={searchWords}
-            textToHighlight={tab.title || ""}
-            autoEscape={true}
-          />
-        </span>
-      </button>
-      <div className="buttonsContainer">
-        {allTabsNumber > 1 && <RemoveButton handleClick={handleRemoveClick} />}
-      </div>
+      <TabLabel
+        className="tabButton"
+        onMouseUp={readOnly ? undefined : handleOpenClick}
+        title={`${tab.title || ""}\n${tab.url || ""}`}
+      >
+        <FavIcon favIconUrl={readOnly ? undefined : tab.favIconUrl} />
+        {readOnly ? (
+          <span className="tabSnapshot">
+            {tab.title && <span className="tabTitle">{tab.title}</span>}
+            <span className="tabUrl">{tab.url}</span>
+            {tab.missing && (
+              <span className="missingTab">
+                {browser.i18n.getMessage("sessionHistoryMissingTabLabel")}
+              </span>
+            )}
+          </span>
+        ) : (
+          <span className="tabTitle">
+            <Highlighter
+              searchWords={searchWords}
+              textToHighlight={tab.title || ""}
+              autoEscape={true}
+            />
+          </span>
+        )}
+      </TabLabel>
+      {!readOnly && (
+        <div className="buttonsContainer">
+          {allTabsNumber > 1 && <RemoveButton handleClick={handleRemoveClick} />}
+        </div>
+      )}
     </div>
   );
 };
@@ -78,13 +97,13 @@ const TabContainer = props => {
 class WindowContainer extends Component {
   constructor(props) {
     super(props);
-    this.state = { isCollapsed: false };
+    this.state = { isCollapsed: Boolean(props.readOnly) };
   }
 
   getTabsNumberText = () => {
     const tabLabel = browser.i18n.getMessage("tabLabel");
     const tabsLabel = browser.i18n.getMessage("tabsLabel");
-    const tabsNumber = Object.keys(this.props.tabs).length;
+    const tabsNumber = this.props.tabs.length;
     const tabsNumberText = `${tabsNumber} ${tabsNumber > 1 ? tabsLabel : tabLabel}`;
     return tabsNumberText;
   };
@@ -120,16 +139,28 @@ class WindowContainer extends Component {
       windowsNumber,
       allTabsNumber,
       searchWords,
-      handleRemoveTab
+      handleRemoveTab,
+      readOnly,
+      preview,
+      missingCount
     } = this.props;
-    const sortedTabs = Object.values(tabs).sort((a, b) => a.index - b.index);
-    const isIncognito = Object.values(tabs)[0].incognito;
+    const isIncognito = tabs[0]?.incognito;
+    const title =
+      windowTitle || tabs.find(tab => tab.active)?.title || browser.i18n.getMessage("windowLabel");
+    const previewText = this.state.isCollapsed && preview?.length > 1
+      ? preview.slice(1).join(" · ")
+      : "";
 
     return (
       <div className={`windowContainer ${this.state.isCollapsed ? "isCollapsed" : ""}`}>
-        <div className="windowInfo" onContextMenu={this.handleEditClick}>
+        <div className="windowInfo" onContextMenu={readOnly ? undefined : this.handleEditClick}>
           <div className="leftWrapper">
-            <button className="collapseButton" onClick={this.toggleCollapsed}>
+            <button
+              className="collapseButton"
+              onClick={this.toggleCollapsed}
+              aria-expanded={!this.state.isCollapsed}
+              aria-label={title}
+            >
               <CollapseIcon />
             </button>
             <div className="windowIcon">
@@ -145,39 +176,53 @@ class WindowContainer extends Component {
             </div>
             <button
               className="windowTitle"
-              onClick={this.handleOpenClick}
-              title={browser.i18n.getMessage("openInNewWindowLabel")}
+              onClick={readOnly ? this.toggleCollapsed : this.handleOpenClick}
+              aria-expanded={readOnly ? !this.state.isCollapsed : undefined}
+              title={readOnly ? title : browser.i18n.getMessage("openInNewWindowLabel")}
             >
-              {windowTitle ||
-                Object.values(tabs).find(tab => tab.active)?.title ||
-                browser.i18n.getMessage("windowLabel")}
+              {title}
             </button>
             <span className="tabsNumber">{this.getTabsNumberText()}</span>
           </div>
-          <div className="buttonsContainer">
-            <EditButton handleClick={this.handleEditClick} />
-            {windowsNumber > 1 && <RemoveButton handleClick={this.handleRemoveClick} />}
+          {!readOnly && (
+            <div className="buttonsContainer">
+              <EditButton handleClick={this.handleEditClick} />
+              {windowsNumber > 1 && <RemoveButton handleClick={this.handleRemoveClick} />}
+            </div>
+          )}
+        </div>
+        {missingCount > 0 && (
+          <div className="missingTabCount">
+            {browser.i18n.getMessage("sessionHistoryMissingCountLabel", [String(missingCount)])}
           </div>
-        </div>
-        <div className="tabs">
-          {Object.values(sortedTabs).map(tab => (
-            <TabContainer
-              tab={tab}
-              windowId={windowId}
-              allTabsNumber={allTabsNumber}
-              searchWords={searchWords}
-              handleRemoveTab={handleRemoveTab}
-              key={tab.id}
-            />
-          ))}
-        </div>
+        )}
+        {previewText && (
+          <div className="windowPreview" title={previewText}>
+            {previewText}
+          </div>
+        )}
+        {!this.state.isCollapsed && (
+          <div className="tabs">
+            {tabs.map((tab, index) => (
+              <TabContainer
+                tab={tab}
+                windowId={windowId}
+                allTabsNumber={allTabsNumber}
+                searchWords={searchWords}
+                handleRemoveTab={handleRemoveTab}
+                readOnly={readOnly}
+                key={readOnly ? index : tab.id}
+              />
+            ))}
+          </div>
+        )}
       </div>
     );
   }
 }
 
 export default props => {
-  const { session, searchWords, removeWindow, removeTab, openMenu } = props;
+  const { session, searchWords, removeWindow, removeTab, openMenu, readOnly } = props;
 
   if (!session.windows) return null;
 
@@ -190,22 +235,30 @@ export default props => {
   };
 
   return (
-    <div className="detailsContainer scrollbar">
-      {Object.keys(session.windows).map(windowId => (
-        <WindowContainer
-          tabs={session.windows[windowId]}
-          windowTitle={session?.windowsInfo?.[windowId]?.title}
-          windowId={windowId}
-          sessionId={session.id}
-          windowsNumber={session.windowsNumber}
-          allTabsNumber={session.tabsNumber}
-          searchWords={searchWords}
-          handleRemoveWindow={handleRemoveWindow}
-          handleRemoveTab={handleRemoveTab}
-          openMenu={openMenu}
-          key={`${session.id}${windowId}`}
-        />
-      ))}
+    <div className={`detailsContainer scrollbar${readOnly ? " isReadOnly" : ""}`}>
+      {Object.entries(session.windows).map(([windowId, window]) => {
+        const tabs = readOnly
+          ? window.tabs
+          : Object.values(window).sort((a, b) => a.index - b.index);
+        return (
+          <WindowContainer
+            tabs={tabs}
+            windowTitle={readOnly ? window.labels[0] : session.windowsInfo?.[windowId]?.title}
+            windowId={windowId}
+            sessionId={session.id}
+            windowsNumber={session.windowsNumber}
+            allTabsNumber={session.tabsNumber}
+            searchWords={searchWords}
+            handleRemoveWindow={handleRemoveWindow}
+            handleRemoveTab={handleRemoveTab}
+            openMenu={openMenu}
+            readOnly={readOnly}
+            preview={readOnly ? window.labels : undefined}
+            missingCount={readOnly ? tabs.reduce((count, tab) => count + Number(tab.missing), 0) : 0}
+            key={`${session.id}:${windowId}`}
+          />
+        );
+      })}
     </div>
   );
 };

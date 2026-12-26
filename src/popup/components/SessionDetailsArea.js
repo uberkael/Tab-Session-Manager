@@ -40,7 +40,11 @@ export default class SessionDetailsArea extends Component {
     this.props.openMenu(
       x,
       y,
-      <SessionMenuItems session={this.props.session} isTracking={this.props.isTracking} />
+      <SessionMenuItems
+        session={this.props.session}
+        isTracking={this.props.isTracking}
+        openSessionHistory={this.props.openSessionHistory}
+      />
     );
   };
 
