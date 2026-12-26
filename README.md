@@ -2,6 +2,8 @@
 
 #### Save and restore the state of browser windows and tabs. It also supports automatic saving.
 
+La restauración crea pestañas y ventanas en orden, sin pausas artificiales. Consulta la [guía de restauración de sesiones grandes](docs/guides/session-restore.md) para conocer los límites y las pruebas.
+
 <img src="https://raw.githubusercontent.com/sienori/Tab-Session-Manager/master/other/promotion/screenshots/popup.png" width="640px">
 
 ## Download
