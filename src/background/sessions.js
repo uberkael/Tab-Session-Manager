@@ -204,6 +204,88 @@ export default {
     };
   },
 
+  visitHistory: (id, onReference, onCandidate) =>
+    new Promise((resolve, reject) => {
+      const transaction = DB.transaction("sessions", "readonly");
+      const store = transaction.objectStore("sessions");
+      const referenceRequest = store.get(id);
+      let failure;
+
+      transaction.oncomplete = resolve;
+      transaction.onabort = () => reject(failure || transaction.error);
+
+      function visit(callback) {
+        try {
+          callback();
+        } catch (error) {
+          failure = error;
+          transaction.abort();
+        }
+      }
+
+      referenceRequest.onsuccess = () =>
+        visit(() => {
+          const reference = referenceRequest.result;
+          if (!onReference(reference)) return;
+          const range = IDBKeyRange.upperBound(reference.date, true);
+          const request = store.index("date").openCursor(range, "prev");
+          request.onsuccess = () =>
+            visit(() => {
+              const cursor = request.result;
+              if (cursor && onCandidate(cursor.value)) cursor.continue();
+            });
+        });
+    }),
+
+  readHistorySnapshots: ids =>
+    new Promise((resolve, reject) => {
+      const transaction = DB.transaction("sessions", "readonly");
+      const store = transaction.objectStore("sessions");
+      const requests = ids.map(id => store.get(id));
+      transaction.oncomplete = () => resolve(requests.map(request => request.result));
+      transaction.onabort = () => reject(transaction.error);
+    }),
+
+  deleteHistorySnapshots: (snapshots, serialize) =>
+    new Promise((resolve, reject) => {
+      const transaction = DB.transaction("sessions", "readwrite");
+      const store = transaction.objectStore("sessions");
+      const records = [];
+      let failure;
+      let stale = false;
+
+      transaction.oncomplete = () => resolve(records);
+      transaction.onabort = () => {
+        if (stale) resolve(null);
+        else reject(failure || transaction.error);
+      };
+
+      // Compare inside an active IDB callback; waiting for a digest here
+      // would let the browser commit the transaction before we queue writes.
+      function compare(index) {
+        const { id, serialized } = snapshots[index];
+        const request = store.get(id);
+        request.onsuccess = () => {
+          try {
+            const record = request.result;
+            if (!record || serialize(record) !== serialized) {
+              stale = true;
+              transaction.abort();
+              return;
+            }
+            if (index > 0) records.push(record);
+            if (index + 1 < snapshots.length) compare(index + 1);
+            else for (const reviewed of records) store.delete(reviewed.id);
+          } catch (error) {
+            failure = error;
+            transaction.abort();
+          }
+        };
+      }
+
+      compare(0);
+    }),
+
   search: (index, key) => {
     log.log(logDir, "search()", index, key);
     const db = DB;
